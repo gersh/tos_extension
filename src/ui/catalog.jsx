@@ -158,7 +158,13 @@ export function RepositoryFeed({ s, petitions, open }) {
           const status = s.catalogs?.[repo];
           return (
             <p key={repo} className="small">
-              <b>{repo}</b>
+              <a
+                href={"https://github.com/" + repo}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <b>{repo}</b>
+              </a>
               {status?.date
                 ? " · Last synced " + new Date(status.date).toLocaleString()
                 : ""}
@@ -170,9 +176,32 @@ export function RepositoryFeed({ s, petitions, open }) {
           );
         })}
         {!petitions.length && (
-          <p className="muted">
-            No matching petitions in the available catalogs.
-          </p>
+          <div>
+            <p className="muted">
+              Petitions appear here when they match a service in your
+              agreements.
+            </p>
+            {s.settings.followedRepos?.includes("gersh/tos_petitions") && (
+              <div className="buttons">
+                <a
+                  className="secondary"
+                  href="https://gersh.github.io/tos_extension/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Try the Cedar Notes demo ↗
+                </a>
+                <a
+                  className="text-action"
+                  href="https://github.com/gersh/tos_petitions/issues?q=is%3Aissue+is%3Aopen+label%3Ademo"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Browse sample petitions ↗
+                </a>
+              </div>
+            )}
+          </div>
         )}
         {petitions.map((p) => (
           <button

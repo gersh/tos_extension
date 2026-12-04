@@ -87,7 +87,8 @@ export function Progress({ p }) {
     <div className="progress-wrap">
       <div className="progress-text">
         <span>
-          <strong>{p.count.toLocaleString()}</strong> signatures
+          <strong>{p.count.toLocaleString()}</strong>{" "}
+          {p.count === 1 ? "signature" : "signatures"}
         </span>
         <span>Goal {p.goal.toLocaleString()}</span>
       </div>

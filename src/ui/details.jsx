@@ -626,7 +626,7 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
               tell(
                 example
                   ? "Sample signature added."
-                  : "Your signature was counted.",
+                  : "Your signature is recorded.",
               );
             });
           }}

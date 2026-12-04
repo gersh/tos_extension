@@ -525,7 +525,7 @@ function PublicPetition() {
             <Progress p={p} />
             <EmailContact petition={{ ...p, url: location.origin + "/p/" + id }} />
             <details>
-              <summary>Compare the terms</summary>
+              <summary>{p.scope === "terms" ? "Read the cited clause" : "Compare the terms"}</summary>
               <PetitionEvidence p={p} />
               <a href={p.source} target="_blank" rel="noreferrer">
                 Open source agreement ↗
@@ -534,7 +534,7 @@ function PublicPetition() {
             {signed ? (
               <div className="success" role="status">
                 <Check size={17} />
-                Your signature was counted.
+                Your signature is recorded.
               </div>
             ) : (
               <form

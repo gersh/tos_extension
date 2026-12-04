@@ -8,6 +8,8 @@ Fineprint is a Chrome extension for keeping a personal record of service agreeme
 2. On the sample site, select **Publish revised terms**. Fineprint picks up the new terms link. Open **Change inbox → Cedar Notes** to compare the private-use promise with the advertising opt-out clause. Choose **Start petition → Preview prompt** to show what ChatGPT or Claude would receive.
 3. Open **Petitions** in Fineprint to find the campaigns for this service. Audience members can go directly to either petition, read the evidence, and add a 👍 reaction to the opening post or comment with suggested wording. [Keep activity private by default](https://github.com/gersh/tos_petitions/issues/1) · [Offer an export before account closure](https://github.com/gersh/tos_petitions/issues/2)
 
+A [30-second captioned walkthrough](https://github.com/gersh/tos_extension/releases/download/v1.3.2/fineprint-demo.mp4) shows the live sample site, the captured change, and the campaign on GitHub.
+
 For an offline rehearsal with the local signing server, run `npm start` and `npm run demo:site` in separate terminals. Open [the local sample site](http://127.0.0.1:4174/), create the sample account, then publish the revised terms. In Fineprint choose **Agreements → Cedar Notes → Check now**, open its change history, and start a petition. Select **Fineprint petition server**, publish, then open the shareable page in a second browser to add a sample signature. **Restore original terms** on the sample site prepares the next run. In a reused Chrome profile, check the agreement again after restoring the terms.
 
 ## Install
@@ -101,6 +103,8 @@ The hostname above is an example. The server counts distinct email addresses per
 - Signing sends an email address to the petition server. The database stores only its petition-specific keyed hash. Public responses include an aggregate count.
 
 ## Verification
+
+`npm run test:demo` rehearses signup, a terms revision, petition publication, a supporter signature, and a duplicate submission in disposable Chrome profiles against a real local signing server. It accepts the same `TEST_CHROME` executable override as the extension tests below.
 
 ```sh
 npm test
