@@ -90,11 +90,7 @@ export async function seed() {
     "forma-arbitration": 14,
     "cedar-export": 6,
   };
-  const ordered = [...petitions].sort(
-    (a, b) =>
-      Number(b.id === "cedar-privacy") - Number(a.id === "cedar-privacy"),
-  );
-  for (const campaign of ordered) {
+  for (const campaign of petitions) {
     const a = state.agreements.find((site) => site.id === campaign.site);
     const snapshot =
       campaign.id === "cedar-export" ? a.versions[0] : a.versions.at(-1);

@@ -45,24 +45,6 @@ export const sites = [
 ];
 export const petitions = [
   {
-    id: "clarity-refunds",
-    issue: 3,
-    site: "clarity",
-    subject: "Cancelled calls",
-    title: "Refund cancelled calls automatically.",
-    ask: "We ask Clarity.fm to reverse incorrect charges on cancelled appointments within five business days and email the customer a receipt.",
-    updated:
-      "If you have been improperly charged for an Appointment that was cancelled and require a refund, please contact Clarity at support@clarity.fm.",
-    newFocus: "please contact Clarity",
-    proposed:
-      "If a cancelled appointment is charged in error, we will automatically reverse the charge within five business days and email you a receipt.",
-    proposedFocus: "automatically reverse the charge within five business days",
-    impact:
-      "The published refund clause directs customers to contact support. This petition asks Clarity to handle the correction itself.",
-    source: "https://clarity.fm/terms",
-    goal: 25,
-  },
-  {
     id: "cedar-privacy",
     site: "cedar",
     subject: "Advertising privacy",
@@ -78,6 +60,24 @@ export const petitions = [
     previousSource: "demo/terms-original.txt",
     source: "demo/terms.txt",
     issue: 1,
+    goal: 25,
+  },
+  {
+    id: "clarity-refunds",
+    issue: 3,
+    site: "clarity",
+    subject: "Cancelled calls",
+    title: "Refund cancelled calls automatically.",
+    ask: "We ask Clarity.fm to reverse incorrect charges on cancelled appointments within five business days and email the customer a receipt.",
+    updated:
+      "If you have been improperly charged for an Appointment that was cancelled and require a refund, please contact Clarity at support@clarity.fm.",
+    newFocus: "please contact Clarity",
+    proposed:
+      "If a cancelled appointment is charged in error, we will automatically reverse the charge within five business days and email you a receipt.",
+    proposedFocus: "automatically reverse the charge within five business days",
+    impact:
+      "The published refund clause directs customers to contact support. This petition asks Clarity to handle the correction itself.",
+    source: "https://clarity.fm/terms",
     goal: 25,
   },
   {
