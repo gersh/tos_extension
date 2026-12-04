@@ -23,7 +23,7 @@ import {
 import { installed, grant, api, rpc } from "./client.js";
 import { examples, exampleAgreement } from "../demo.js";
 import { RepositorySettings, Proposal } from "./catalog.jsx";
-import { ComposePetition, PetitionEvidence } from "./compose.jsx";
+import { ComposePetition, EmailContact, PetitionEvidence } from "./compose.jsx";
 import { followedPetitions, relevantTo } from "../catalog.js";
 import { Analysis } from "./analysis.jsx";
 import { ActivityLog } from "./logs.jsx";
@@ -542,9 +542,12 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
           {p.count} GitHub supporters · Goal {p.goal}
         </p>
         <PetitionEvidence p={p} />
-        <a href={p.source} target="_blank" rel="noreferrer">
-          Open source agreement ↗
-        </a>
+        <div className="buttons">
+          <a href={p.source} target="_blank" rel="noreferrer">
+            Open source agreement ↗
+          </a>
+          <EmailContact petition={p} />
+        </div>
         <div className="buttons extra">
           <a className="primary" href={p.url} target="_blank" rel="noreferrer">
             Support on GitHub ↗
@@ -581,6 +584,7 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
         <p className="muted">{p.service}</p>
         <p className="pre">{p.ask}</p>
         <Progress p={p} />
+        <EmailContact petition={p} />
         <details>
           <summary>See the wording behind this petition</summary>
           <PetitionEvidence p={p} />

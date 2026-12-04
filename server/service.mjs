@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { termsUrl } from "../src/model.js";
+import { validContactEmail } from "../src/contact.js";
 
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -135,6 +136,11 @@ export function makeServer({ database, root, publicOrigin }) {
             goal: Number(b.goal),
             date: new Date().toISOString(),
           };
+          if (b.contactEmail) {
+            if (!validContactEmail(b.contactEmail))
+              fail(400, "Enter a single service contact email.");
+            data.contactEmail = b.contactEmail;
+          }
           if (
             !Number.isSafeInteger(data.goal) ||
             data.goal < 1 ||
@@ -148,6 +154,7 @@ export function makeServer({ database, root, publicOrigin }) {
           if (existing) {
             const saved = JSON.parse(existing.data);
             if (
+              saved.contactEmail !== data.contactEmail ||
               Object.keys(data).some(
                 (k) =>
                   k !== "date" &&

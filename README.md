@@ -46,6 +46,10 @@ Open **Change inbox → Review change → Analyze in ChatGPT** or **Analyze in C
 - **Existing terms:** Open **Agreements**, select a service, and choose **Start a petition about these terms**. Copy the exact clause from **Read the saved terms**, enter the remedy and supporter goal, and review the publication destination. The first saved snapshot is sufficient.
 - **Changed terms:** Open a revision in **Change inbox** and choose **Start petition**. The petition carries both the previous and updated wording.
 
+Choose **Draft with ChatGPT** or **Draft with Claude** in either petition form. The prompt asks for an explanation, a title, and a concrete remedy. It includes the source URL, snapshot date, and any title or request you have started. For existing terms, it includes the quoted clause and surrounding wording, or the first 24,000 characters of the snapshot if you have yet to choose a clause. For revisions, it includes excerpts of the previous and updated wording. Use **Preview prompt** to inspect it. A long prompt opens a blank chat for pasting. Copy the suggested wording back into the petition to edit it. Both providers use prompt links in their own examples. [OpenAI Academy](https://academy.openai.com/public/resources/chatgpt-foundations-webinar-resource-guide) · [Claude Academy](https://academy.claude.com/use-cases/compare-and-analyze-competing-options)
+
+**Service contact email** suggests an address published in the terms and prioritizes legal or terms contacts. Review the suggestion, enter another published address, or clear the field. **Draft email to…** opens your email app with the recipient, subject, request, and terms link filled in. After publication, the extension and shareable petition page also include the campaign link in the email. Sending happens in your email app. If the terms give no email address, use **Find a contact in the original terms**.
+
 ### GitHub publication and discovery
 
 1. Open **Petitions → Manage repositories**. Enter the catalogs to follow, one `owner/repository` per line, and your own publishing repository. This project’s default is `gersh/tos_extension`, which is private. Choose a public repository for a campaign you want everyone to be able to read.
@@ -85,7 +89,7 @@ The hostname above is an example. The server counts distinct email addresses per
 - Snapshot requests go directly to the terms site with credentials omitted. Selecting a hosted chat shares the prepared prompt with that provider, and prompt-bearing URLs can appear in browser history. Local analysis calls the loopback model server.
 - Following a GitHub catalog requests its issues and curated references. GitHub receives the repository and issue identifiers. Matching them to agreements happens in the extension. Publishing a GitHub petition shares the issue text and its matching metadata with people who have repository access. Inclusion PRs add the original issue URL.
 - Looking up server-hosted petitions sends a fingerprint derived from the terms URL and the two version hashes to the configured server.
-- Publishing sends the service name, terms URL, selected change excerpts, title, requested action, signature goal, and change fingerprint. The petition page displays the excerpts and links to the source.
+- Publishing sends the service name, terms URL, cited wording, title, requested action, supporter goal, fingerprint, and any service contact email you choose to include. Supporters can use that address to draft a message to the service.
 - Signing sends an email address to the petition server. The database stores only its petition-specific keyed hash. Public responses include an aggregate count.
 
 ## Verification

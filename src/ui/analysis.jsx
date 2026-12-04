@@ -7,12 +7,72 @@ import {
 } from "../analysis.js";
 import { installed } from "./client.js";
 
+export function ChatLinks({ prompt, action, label, tell }) {
+  const [show, setShow] = useState(false),
+    [error, setError] = useState("");
+  const chats = ["ChatGPT", "Claude"].map((name) => ({
+    name,
+    ...chatLink(name, prompt),
+  }));
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setError("");
+      tell("Prompt copied.");
+    } catch {
+      setShow(true);
+      setError("Select the prompt below and copy it.");
+    }
+  }
+  return (
+    <>
+      <p>
+        {chats.every((c) => c.prefilled)
+          ? "Opening a chat shares this prompt. If the chat opens empty, paste the copied prompt."
+          : "This prompt is long. Choose a chat, then paste the copied prompt there."}
+      </p>
+      <div className="buttons">
+        {chats.map((chat) => (
+          <a
+            key={chat.name}
+            className="primary"
+            href={chat.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => {
+              void copy();
+            }}
+          >
+            {action} {chat.name}
+          </a>
+        ))}
+        <button type="button" className="text-action" onClick={copy}>
+          Copy prompt
+        </button>
+        <button
+          type="button"
+          className="text-action"
+          aria-expanded={show}
+          onClick={() => setShow(!show)}
+        >
+          {show ? "Hide prompt" : "Preview prompt"}
+        </button>
+      </div>
+      {show && <textarea aria-label={label} readOnly rows={6} value={prompt} />}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function Analysis({ change, comparison, s, act, tell }) {
   const [list, setList] = useState(null),
     [model, setModel] = useState(""),
     [busy, setBusy] = useState(""),
-    [error, setError] = useState(""),
-    [show, setShow] = useState(false);
+    [error, setError] = useState("");
   const prompt = analysisPrompt(change.agreement.name, comparison);
   const summary = change.after.summary;
   async function connect() {
@@ -57,59 +117,15 @@ export function Analysis({ change, comparison, s, act, tell }) {
       setBusy("");
     }
   }
-  const chats = ["ChatGPT", "Claude"].map((name) => ({
-    name,
-    ...chatLink(name, prompt),
-  }));
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(prompt);
-      tell("Analysis prompt copied.");
-      return true;
-    } catch {
-      setShow(true);
-      setError("Select the prompt below and copy it.");
-      return false;
-    }
-  }
   return (
     <section className="collective analysis">
       <h3>Analyze this change</h3>
-      <p>
-        {chats.every((c) => c.prefilled)
-          ? "Open a chat with the service name and changed wording. A copy of the prompt is available if the chat opens empty."
-          : "This change is long. Choose a chat to copy the prompt, then paste it there."}
-      </p>
-      <div className="buttons">
-        {chats.map((chat) => (
-          <a
-            key={chat.name}
-            className="primary"
-            href={chat.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => {
-              void copy();
-            }}
-          >
-            Analyze in {chat.name}
-          </a>
-        ))}
-        <button className="text-action" onClick={copy}>
-          Copy prompt
-        </button>
-        <button className="text-action" onClick={() => setShow(!show)}>
-          {show ? "Hide prompt" : "Preview prompt"}
-        </button>
-      </div>
-      {show && (
-        <textarea
-          aria-label="Analysis prompt"
-          readOnly
-          rows={6}
-          value={prompt}
-        />
-      )}
+      <ChatLinks
+        prompt={prompt}
+        action="Analyze in"
+        label="Analysis prompt"
+        tell={tell}
+      />
       {summary && (
         <div className="snapshots">
           <strong>Local model summary</strong>

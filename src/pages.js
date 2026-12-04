@@ -111,5 +111,9 @@ export async function snapshot(url) {
   const page = await readPage(url);
   if (!page.result.text)
     throw new Error("No readable terms found at the destination.");
-  return { ...(await version(page.result.text)), sourceUrl: page.url };
+  return {
+    ...(await version(page.result.text)),
+    sourceUrl: page.url,
+    contactEmails: page.result.contactEmails,
+  };
 }

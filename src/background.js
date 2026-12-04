@@ -81,7 +81,11 @@ function applyVersion(a, v, entry, settings) {
   a.checked = v.date;
   a.lastAttempt = v.date;
   a.error = "";
-  if (a.versions.at(-1).hash === v.hash) return null;
+  const latest = a.versions.at(-1);
+  if (latest.hash === v.hash) {
+    latest.contactEmails = v.contactEmails;
+    return null;
+  }
   a.versions.push(v);
   return settings.notifications
     ? { id: a.id, index: a.versions.length - 1, name: a.name, url: a.url }

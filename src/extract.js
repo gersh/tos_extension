@@ -1,7 +1,19 @@
-export function extractDocument(body, plain = false) {
+import { contactEmails } from "./contact.js";
+
+export function extractDocument(body, doc) {
   let text = body;
-  if (!plain) {
-    const doc = new DOMParser().parseFromString(body, "text/html");
+  const links = [];
+  if (doc) {
+    for (const a of doc.querySelectorAll('a[href^="mailto:" i]')) {
+      if (a.closest('[hidden],[aria-hidden="true"],nav,form,template'))
+        continue;
+      links.push({
+        href: a.getAttribute("href"),
+        context: (a.closest("p,li,address") || a.parentElement || a).textContent
+          .trim()
+          .slice(0, 600),
+      });
+    }
     doc
       .querySelectorAll(
         'script,style,link,noscript,nav,footer,aside,form,button,svg,template,[hidden],[aria-hidden="true"],[role="navigation"],[role="banner"]',
@@ -40,5 +52,5 @@ export function extractDocument(body, plain = false) {
     throw new Error(
       "No readable terms found. Use a public HTML or plain-text terms page.",
     );
-  return text;
+  return { text, contactEmails: contactEmails(text, links) };
 }

@@ -6,7 +6,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     return;
   try {
     if (msg.plain) {
-      reply({ text: extractDocument(msg.body, true) });
+      reply(extractDocument(msg.body));
       return;
     }
     const doc = new DOMParser().parseFromString(msg.body, "text/html");
@@ -70,7 +70,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
           "The redirect ended on a page without identifiable terms.",
         );
     }
-    reply({ text: extractDocument(msg.body, false) });
+    reply(extractDocument(msg.body, doc));
   } catch (e) {
     reply({ error: e.message });
   }

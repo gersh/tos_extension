@@ -3,6 +3,23 @@ import { Modal, dateText } from "./shared.jsx";
 import { changeKey, termsKey, edits } from "../model.js";
 import { rpc, grant, api } from "./client.js";
 import { repoName } from "../catalog.js";
+import { petitionPrompt } from "../analysis.js";
+import {
+  contactEmails,
+  petitionEmailLink,
+  validContactEmail,
+} from "../contact.js";
+import { ChatLinks } from "./analysis.jsx";
+
+export function EmailContact({ petition }) {
+  const href = petitionEmailLink(petition);
+  if (!href) return null;
+  return (
+    <a className="text-action" href={href}>
+      Draft email to {petition.contactEmail}
+    </a>
+  );
+}
 
 export function PetitionEvidence({ p }) {
   if (p.scope === "terms")
@@ -51,6 +68,8 @@ export function ComposePetition({
   const [delta] = useState(() =>
     isTerms ? null : edits(subject.change.before.text, v.text),
   );
+  const [contacts] = useState(() => v.contactEmails ?? contactEmails(v.text));
+  const [recipient, setRecipient] = useState(contacts[0] || "");
   const [id] = useState(() => crypto.randomUUID()),
     [title, setTitle] = useState(""),
     [ask, setAsk] = useState(""),
@@ -69,6 +88,16 @@ export function ComposePetition({
         .catch((e) => setError(e.message));
   }, [example]);
   const source = v.sourceUrl || a.url;
+  const prompt = petitionPrompt({
+    service: a.name,
+    source,
+    snapshot: v,
+    delta,
+    quote,
+    title,
+    ask,
+  });
+  const contactEmail = recipient.trim();
   const evidence = {
     scope: isTerms ? "terms" : "change",
     before: isTerms
@@ -107,7 +136,12 @@ export function ComposePetition({
         goal: Number(goal),
         service: a.name,
         source,
+        ...(contactEmail && { contactEmail }),
       };
+      if (contactEmail && !validContactEmail(contactEmail))
+        throw new Error(
+          "Enter a single service contact email or clear the field.",
+        );
       if (!data.title || !data.ask)
         throw new Error("Enter a title and a requested action.");
       let p;
@@ -164,6 +198,19 @@ export function ComposePetition({
             </label>
           </>
         )}
+        <section className="collective analysis">
+          <h3>Get help writing your petition</h3>
+          <p>
+            Ask for a plain-English explanation, a petition title, and a
+            specific remedy. Bring the draft back here to edit.
+          </p>
+          <ChatLinks
+            prompt={prompt}
+            action="Draft with"
+            label="Petition writing prompt"
+            tell={tell}
+          />
+        </section>
         <label>
           Petition title
           <input
@@ -185,6 +232,50 @@ export function ComposePetition({
             placeholder="Describe the remedy you want and why it matters."
           />
         </label>
+        <label>
+          Service contact email (optional)
+          <input
+            type="email"
+            maxLength={254}
+            list="service-contact-options"
+            placeholder="Enter the service’s published contact"
+            value={recipient}
+            onChange={(e) => setRecipient(e.target.value)}
+          />
+          <small>
+            {contacts.length
+              ? "Suggested from the saved terms. "
+              : "No contact email found in the saved terms. "}
+            This address will appear on the petition. You can change or clear
+            it.
+          </small>
+        </label>
+        <datalist id="service-contact-options">
+          {contacts.map((address) => (
+            <option key={address} value={address} />
+          ))}
+        </datalist>
+        <div className="buttons">
+          <EmailContact
+            petition={{
+              contactEmail,
+              service: a.name,
+              source,
+              title,
+              ask,
+              before: evidence.before,
+              after: evidence.after,
+            }}
+          />
+          <a
+            className="text-action"
+            href={source}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Find a contact in the original terms ↗
+          </a>
+        </div>
         <label>
           Supporter goal
           <input

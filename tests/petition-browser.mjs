@@ -101,8 +101,51 @@ export async function checkPetitionWorkflow({ worker, dash, clause }) {
     .getByText("Quote the clause exactly as it appears in this saved snapshot.")
     .waitFor();
   await dash.getByLabel("Clause to challenge").fill(clause);
+  await dash.getByRole("button", { name: "Preview prompt" }).click();
+  const prompt = await dash.getByLabel("Petition writing prompt").inputValue();
+  assert(
+    prompt.includes(clause) && prompt.includes("Improve our current terms"),
+  );
+  for (const [provider, key] of [
+    ["ChatGPT", "prompt"],
+    ["Claude", "q"],
+  ]) {
+    const href = await dash
+      .getByRole("link", { name: "Draft with " + provider })
+      .getAttribute("href");
+    assert.equal(new URL(href).searchParams.get(key), prompt);
+  }
+  assert(!prompt.includes("fixture-token"));
+  const recipient = dash.getByLabel("Service contact email");
+  assert.equal(await recipient.inputValue(), "terms+requests@example.test");
+  await recipient.fill("");
+  assert.equal(
+    await dash.getByRole("link", { name: /Draft email to/ }).count(),
+    0,
+  );
+  await recipient.fill("legal@example.test");
+  const draftEmail = new URL(
+    await dash
+      .getByRole("link", { name: "Draft email to legal@example.test" })
+      .getAttribute("href"),
+  );
+  assert.equal(
+    draftEmail.searchParams.get("subject"),
+    "Improve our current terms",
+  );
+  assert(draftEmail.searchParams.get("body").includes(clause));
   await dash.getByRole("button", { name: "Publish petition" }).click();
   await dash.getByText("Clause being challenged", { exact: true }).waitFor();
+  const supporterEmail = new URL(
+    await dash
+      .getByRole("link", { name: "Draft email to legal@example.test" })
+      .getAttribute("href"),
+  );
+  assert(
+    supporterEmail.searchParams
+      .get("body")
+      .includes("https://github.com/test-owner/petitions/issues/1"),
+  );
   assert.match(
     await dash
       .getByRole("link", { name: "Support on GitHub" })

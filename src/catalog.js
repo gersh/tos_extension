@@ -1,3 +1,5 @@
+import { petitionEmailLink, validContactEmail } from "./contact.js";
+
 export const CATALOG_PATH = "fineprint/petitions.json";
 export const LABEL = "fineprint-petition";
 export const defaultRepository =
@@ -73,6 +75,11 @@ function publicFields(p) {
   )
     throw new Error("Invalid petition source or fingerprint.");
   fields.scope = p.scope === "terms" ? "terms" : "change";
+  if (p.contactEmail) {
+    if (!validContactEmail(p.contactEmail))
+      throw new Error("Invalid service contact email.");
+    fields.contactEmail = p.contactEmail;
+  }
   fields.before =
     fields.scope === "terms" ? "" : String(p.before || "").slice(0, 2400);
   if (fields.scope === "change" && !fields.before)
@@ -112,6 +119,12 @@ export function issueBody(p) {
       : ["### Wording being challenged"]),
     quote(fields.after),
     fields.snapshotDate ? "Snapshot taken " + fields.snapshotDate : undefined,
+    fields.contactEmail &&
+      "[Draft email to " +
+        fields.contactEmail +
+        "](<" +
+        petitionEmailLink({ ...fields, title: p.title }) +
+        ">)",
     "Add a 👍 reaction to this issue to support the petition. Goal: " +
       fields.goal +
       " supporters.",

@@ -71,6 +71,7 @@ test("petitions survive restarts, deduplicate retries and count signatures per p
     requestId: randomUUID(),
     key: "c".repeat(64),
     scope: "terms",
+    contactEmail: "legal@example.test",
     before: "",
     after: "A clause from the first saved agreement.",
     snapshotHash: "d".repeat(64),
@@ -80,6 +81,20 @@ test("petitions survive restarts, deduplicate retries and count signatures per p
   assert.equal(standingResponse.status, 201);
   const standing = await standingResponse.json();
   assert.equal(standing.scope, "terms");
+  assert.equal(standing.contactEmail, standingData.contactEmail);
+  assert.equal(
+    (await post(path, { ...standingData, contactEmail: "" })).status,
+    409,
+  );
+  assert.equal(
+    (
+      await post(path, {
+        ...standingData,
+        contactEmail: "A@b.test?cc=evil@b.test",
+      })
+    ).status,
+    400,
+  );
   assert.equal(standing.before, "");
   assert.equal(standing.snapshotHash, standingData.snapshotHash);
   assert.equal(

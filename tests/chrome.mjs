@@ -38,7 +38,7 @@ const fixture = createServer((req, res) => {
     return res.end(
       "<main><h1>Terms of service</h1><p>This agreement covers use of the example service and describes how users can manage their account information.</p><p>" +
         wording +
-        "</p></main>",
+        '</p><p>For questions about these terms, <a href="mailto:terms+requests@example.test?bcc=unused@example.test">email our legal team</a>.</p></main>',
     );
   }
   if (req.url === "/loop")
@@ -151,7 +151,10 @@ try {
     await dash.bringToFront();
     const link = dash.getByRole("link", { name: "Analyze in " + name });
     const href = await link.getAttribute("href");
-    assert.equal(new URL(href).searchParams.get("q"), prompt);
+    assert.equal(
+      new URL(href).searchParams.get(name === "Claude" ? "q" : "prompt"),
+      prompt,
+    );
     const chatPromise = ctx.waitForEvent("page");
     await link.click();
     const chat = await chatPromise;
@@ -184,6 +187,20 @@ try {
     await dash.getByText("Local model summary", { exact: true }).waitFor();
     console.log("Local LM Studio summary persisted and reopened.");
   }
+  await dash
+    .getByRole("button", { name: "Start petition", exact: true })
+    .click();
+  await dash.getByRole("button", { name: "Preview prompt" }).click();
+  const revisionPrompt = await dash
+    .getByLabel("Petition writing prompt")
+    .inputValue();
+  assert(revisionPrompt.includes(first) && revisionPrompt.includes(second));
+  assert.equal(
+    await dash.getByLabel("Service contact email").inputValue(),
+    "terms+requests@example.test",
+  );
+  await dash.getByRole("button", { name: "Cancel" }).click();
+  await dash.getByRole("dialog").waitFor({ state: "hidden" });
   advertised = "/new-terms";
   wording = first;
   await tab.goto(home + "/visited");
@@ -191,7 +208,6 @@ try {
   assert.equal((await state()).agreements.length, 1);
   assert.equal((await state()).agreements[0].url, home + "/new-terms");
   await until(async () => (await notifications()) === 2);
-  await dash.getByRole("button", { name: "Close dialog" }).click();
   await dash.getByRole("button", { name: "Settings", exact: true }).click();
   await dash.getByLabel("Notify me when terms change").uncheck();
   await dash.getByRole("button", { name: "Save settings" }).click();

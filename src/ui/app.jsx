@@ -27,7 +27,7 @@ import {
   Empty,
 } from "./overview.jsx";
 import { RepositoryFeed } from "./catalog.jsx";
-import { PetitionEvidence } from "./compose.jsx";
+import { EmailContact, PetitionEvidence } from "./compose.jsx";
 import { followedPetitions } from "../catalog.js";
 import { Detail, EmailField } from "./details.jsx";
 import { installed, rpc, loadState, editExample, api } from "./client.js";
@@ -523,6 +523,7 @@ function PublicPetition() {
             <p className="muted">{p.service}</p>
             <p className="pre">{p.ask}</p>
             <Progress p={p} />
+            <EmailContact petition={{ ...p, url: location.origin + "/p/" + id }} />
             <details>
               <summary>Compare the terms</summary>
               <PetitionEvidence p={p} />
