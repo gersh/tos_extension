@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <meta property="og:site_name" content="Cedar Notes" /><title>
+    Cedar Notes · Fineprint demo
+  </title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #fbfaf5;
+      color: #233c31;
+      font:
+        1rem/1.5 system-ui,
+        sans-serif;
+    }
+    header,
+    main {
+      width: min(48rem, 100%);
+      margin: auto;
+      padding: 1.4rem;
+    }
+    header {
+      border-bottom: 1px solid #c6d7c9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    header b {
+      font:
+        700 1.5rem Georgia,
+        serif;
+    }
+    h1,
+    h2 {
+      font-family: Georgia, serif;
+      line-height: 1.12;
+    }
+    h1 {
+      font-size: clamp(2.4rem, 6vw, 3.8rem);
+      margin: 0.7em 0 0.3em;
+    }
+    h2 {
+      font-size: 1.55rem;
+    }
+    a {
+      color: #185737;
+    }
+    p {
+      max-width: 60ch;
+    }
+    button {
+      background: #20543a;
+      color: white;
+      border: 0;
+      border-radius: 0.4rem;
+      padding: 0.72rem 1.2rem;
+      cursor: pointer;
+      font: 600 1rem system-ui;
+    }
+    section {
+      background: #edf2e9;
+      border-left: 3px solid #7ba584;
+      padding: 0.2rem 1.3rem 1.1rem;
+      margin: 2rem 0;
+    }
+    small {
+      color: #476352;
+    }
+  </style>
+  <header><b>Cedar Notes</b><small>Fineprint demo site</small></header>
+  <main>
+    <h1>A notebook of your own.</h1>
+    <p id="intro">
+      Try signing up for a fictional notebook service. Fineprint can save the
+      terms and show what changes when the service introduces advertising.
+    </p>
+    <form id="signup">
+      <p>
+        By creating an account, you agree to the
+        <a
+          id="terms"
+          href="https://raw.githubusercontent.com/gersh/tos_extension/main/docs/demo/terms-original.txt"
+          >Terms of service</a
+        >.
+      </p>
+      <button>Create account</button>
+    </form>
+    <section>
+      <h2>Try the terms change</h2>
+      <p id="state" aria-live="polite">
+        The original agreement limits activity data to running your account.
+        Open Fineprint’s Agreements and confirm the first Cedar Notes snapshot.
+      </p>
+      <button id="toggle">Publish revised terms</button>
+    </section>
+    <h2>Support a sample petition</h2>
+    <p>
+      <a href="https://github.com/gersh/tos_petitions/issues/1"
+        ><strong>Keep notebook activity private by default ↗</strong></a
+      ><br />The revised terms introduce advertising sharing. Ask Cedar Notes to
+      get permission first.
+    </p>
+    <p>
+      <a href="https://github.com/gersh/tos_petitions/issues/2"
+        ><strong>Offer an export before account closure ↗</strong></a
+      ><br />The original agreement leaves members to work out when to save
+      their notebooks. Ask for a download step before deletion.
+    </p>
+    <p>
+      Each petition is an open GitHub issue. Add a 👍 to the opening post to
+      support it, or leave a comment with suggested wording.
+    </p>
+    <p>
+      <small
+        ><a href="https://github.com/gersh/tos_extension/releases/latest"
+          >Download Fineprint</a
+        >
+        to follow the terms change in Chrome.</small
+      >
+    </p>
+  </main>
+  <script>
+    const terms = document.querySelector("#terms"),
+      toggle = document.querySelector("#toggle");
+    const original = terms.href,
+      revised = new URL("terms.txt", original).href;
+    document.querySelector("#signup").addEventListener("submit", (event) => {
+      event.preventDefault();
+      document.querySelector("h1").textContent = "Your demo notebook";
+      document.querySelector("#intro").textContent =
+        "Your sample account is ready. Open Fineprint to see the agreement saved at signup.";
+      event.submitter.hidden = true;
+    });
+    toggle.addEventListener("click", () => {
+      const updated = terms.href === original;
+      terms.href = updated ? revised : original;
+      document.querySelector("#state").textContent = updated
+        ? "The revised terms now allow advertising use unless members opt out. Open the Cedar Notes revision in Fineprint’s Change inbox."
+        : "The original terms are live again. Confirm the saved agreement before rerunning the change.";
+      toggle.textContent = updated
+        ? "Restore original terms"
+        : "Publish revised terms";
+    });
+  </script>
+</html>
