@@ -116,11 +116,21 @@ export function makeServer({ database, root, publicOrigin }) {
           }
           const data = {
             key: b.key,
+            scope: b.scope === "terms" ? "terms" : "change",
+            ...(b.snapshotHash && /^[a-f0-9]{64}$/.test(b.snapshotHash)
+              ? { snapshotHash: b.snapshotHash }
+              : {}),
+            ...(b.snapshotDate && Number.isFinite(Date.parse(b.snapshotDate))
+              ? { snapshotDate: new Date(b.snapshotDate).toISOString() }
+              : {}),
             title: field(b.title, 150, "petition title"),
             ask: field(b.ask, 2400, "requested action"),
             service: field(b.service, 100, "service name"),
             source,
-            before: field(b.before, 2400, "previous excerpt"),
+            before:
+              b.scope === "terms"
+                ? ""
+                : field(b.before, 2400, "previous excerpt"),
             after: field(b.after, 2400, "updated excerpt"),
             goal: Number(b.goal),
             date: new Date().toISOString(),
@@ -139,7 +149,10 @@ export function makeServer({ database, root, publicOrigin }) {
             const saved = JSON.parse(existing.data);
             if (
               Object.keys(data).some(
-                (k) => k !== "date" && saved[k] !== data[k],
+                (k) =>
+                  k !== "date" &&
+                  (k === "scope" ? saved.scope || "change" : saved[k]) !==
+                    data[k],
               )
             )
               fail(409, "A different petition already uses this request ID.");

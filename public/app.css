@@ -1601,3 +1601,41 @@ label small,
 .review-line a {
   margin-right: auto;
 }
+.analysis label {
+  display: block;
+  margin: 12px 0;
+  font-weight: 600;
+  font-size: 12px;
+}
+.analysis .snapshots {
+  padding: 12px;
+  background: #f4f1fb;
+  border-radius: 8px;
+}
+.analysis .snapshots p {
+  margin: 6px 0;
+}
+.analysis > p {
+  margin: 12px 0;
+}
+.catalog-body {
+  padding: 8px 20px 16px;
+}
+.catalog-body .small {
+  margin: 8px 0;
+}
+.catalog-body .error {
+  display: block;
+}
+.found-row small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.standing.quotes section,
+.standing.quotes h4 {
+  background: #f4f1fb;
+  border-color: #ded8ee;
+  color: #514965;
+}

@@ -1,6 +1,6 @@
 # Fineprint
 
-Fineprint is a Chrome extension for keeping a personal record of service agreements. It saves dated snapshots, highlights changed wording, and connects a particular revision to petitions that people can sign from a shared page.
+Fineprint is a Chrome extension for keeping a personal record of service agreements. It saves dated snapshots, highlights changed wording, and connects both existing clauses and later revisions to petitions.
 
 ## Install
 
@@ -13,38 +13,78 @@ npm ci
 npm run build
 ```
 
-## Track and review
+## Build from a GitHub repository
 
-1. Open the extension on a signup or terms page. Confirm the service name and public terms URL, then choose **Track agreement**. Chrome asks for access to that terms site.
-2. To recognize future signups, open **Workspace → Settings** and enable **Detect signups**. On newly loaded pages, Fineprint looks for signup actions and terms links. Review suggestions in **Agreements** to start tracking. The initial version is the text available when you confirm.
-3. Fineprint checks saved pages about once a day while Chrome runs. The toolbar badge counts unread revisions and signup suggestions. **Agreements → select a service → Check now** runs an immediate check.
-4. Open **Change inbox** to compare previous and updated wording. Mark a revision as reviewed when you are done. Open the agreement to read the complete dated snapshots.
+The **Build Chrome extension** GitHub Actions workflow runs on pushes to `main` and can be started from **Actions → Build Chrome extension → Run workflow**. Download the **fineprint-chrome** artifact from a successful run, unzip it, and load the folder containing `manifest.json` in Chrome.
 
-The tracker reads publicly accessible HTML and plain text up to 3 MB per response. Pages that require authentication, a JavaScript renderer, or a PDF reader may need a different public terms URL. Failed checks retain the last successful snapshot. Topic labels come from words in the changed passages. You decide whether the change warrants action.
-
-## Start and share a petition
+By default, a GitHub build follows the repository that built it. Fork the project to build an extension for your community. Set the workflow’s `default_repository` input or the repository variable `FINEPRINT_DEFAULT_REPOSITORY` to select a different catalog. For a local build, edit `fineprint.config.json` or use the same environment variable.
 
 ```sh
-npm start
+FINEPRINT_DEFAULT_REPOSITORY=your-org/petitions npm run build
 ```
 
-The included service listens on **http://127.0.0.1:4173** by default. Opening that address shows a clearly labeled example workspace with fictional services. Its practice signatures and agreements stay in that browser’s example storage. The installed extension starts in a separate, empty personal workspace.
+The default applies to new workspaces. Each person can change the repositories they follow in the extension.
 
-Open a revision in the personal workspace and choose **Find petitions** to look up existing campaigns for that revision. **Start petition** lets you specify the request, review the public source and excerpts, and choose a signature goal. After publication, copy the petition link. Anyone who can reach the server can read and sign that page, including people without the extension.
+## Track and review
 
-A loopback link works on the machine running the service. For cross-device campaigns, run the service behind an HTTPS reverse proxy, preserve the external Host header, and point each extension’s **Settings → Petition server** to the shared HTTPS origin. Use a persistent directory for SQLite.
+1. Reload Fineprint in `chrome://extensions` after upgrading an unpacked install. Approve Chrome’s site and notification permissions and refresh an already-open page to start scanning it.
+2. Visit a site. Fineprint looks for a published terms link in the page, its homepage, or its legal directory. **Agreements** lists tracked policies and sites needing a link. Each site is recorded by origin. Repeat visits share an agreement record. A signup action, when detected, is recorded separately from an ordinary visit.
+3. Policy capture follows HTTP redirects, HTML refreshes, and simple literal JavaScript redirects. **Open terms of service** in the popup opens the resolved document. **Settings → Diagnostic log** shows recent captures, redirects, failures, and notification events.
+4. Fineprint checks for changes daily while Chrome runs, on revisits at least an hour after the last check, and when you select **Check now**. A Chrome notification opens the exact revision. The toolbar badge counts unread changes. Chrome and the operating system control banner delivery.
+5. Turn off automatic discovery or desktop notifications independently in Settings. Snapshots and review history stay on this device.
+
+The tracker reads publicly accessible HTML and plain text up to 3 MB per response. Sites that hide terms behind a login, PDF viewer, or JavaScript app may require a different public terms link. Failed checks retain the last successful snapshot.
+
+## Analyze a change
+
+Open **Change inbox → Review change → Analyze in ChatGPT** or **Analyze in Claude**. These actions work directly from the extension, with the user's preferred hosted chat account. Each link opens the provider with a prompt containing the service name and the before-and-after excerpts. Fineprint also copies the prompt for pasting if sign-in or the provider drops the prefill. Long prompts open a clean chat and use the clipboard. **Preview prompt** shows exactly what the action shares. The answer appears in the chosen chat. No model installation, API key, or petition server is required for this flow.
+
+**Use a local model (optional)** connects to LM Studio on this device. Choose a chat model, then **Generate local summary**. Fineprint saves the result with the revision. The extension tries loopback ports 1234 and 1235 only when you request local analysis. A custom port and preferred model ID can be set in **Settings → Local model settings**. [LM Studio local chat API](https://lmstudio.ai/docs/developer/rest/chat)
+
+## Petition an existing clause or a revision
+
+- **Existing terms:** Open **Agreements**, select a service, and choose **Start a petition about these terms**. Copy the exact clause from **Read the saved terms**, enter the remedy and supporter goal, and review the publication destination. The first saved snapshot is sufficient.
+- **Changed terms:** Open a revision in **Change inbox** and choose **Start petition**. The petition carries both the previous and updated wording.
+
+### GitHub publication and discovery
+
+1. Open **Petitions → Manage repositories**. Enter the catalogs to follow, one `owner/repository` per line, and your own publishing repository. This project’s default is `gersh/tos_extension`, which is private. Choose a public repository for a campaign you want everyone to be able to read.
+2. Public catalog reads work anonymously. For private catalogs, grant a GitHub token read access to **Issues** and **Contents** on the selected repositories. To publish, choose an existing repository where you have write access and **Issues** is enabled, and grant **Issues: write**. The token stays in Chrome’s extension session storage until you disconnect or end the browser session.
+3. In the petition form choose **GitHub repository**. Fineprint creates an issue with the `fineprint-petition` label, the source, dated evidence, and your request. A 👍 reaction on that issue registers support. Anyone with access to the issue can support it in GitHub without installing the extension.
+4. **Petitions → From followed repositories** shows campaigns about a tracked terms URL or one of its known aliases. Relevance is computed on the device. Catalogs refresh every six hours while Chrome runs. **Refresh** checks immediately. In **Review change**, **Find petitions** narrows results to the exact revision fingerprint. An agreement’s **Find petitions** shows campaigns about its standing terms.
+5. Open a GitHub petition, expand **Propose inclusion in another repository**, enter the target, and choose **Create inclusion pull request**. Fineprint adds a reference to the original issue in a branch and opens a PR. If you cannot write to the target, it uses or creates a fork in your account. The target maintainer decides whether to merge. A merged reference points followers to the same issue and support count.
+
+For API-created PRs the token needs access to read the target, write **Contents** on the head repository, and create **Pull requests** on the target. Creating a fork also requires GitHub’s fork permissions and the repository’s fork policy must allow it. If your token cannot span those repositories, choose **Prepare in GitHub’s editor**. Fineprint prepares the catalog contents and opens the signed-in GitHub editing flow for you to commit and propose. [GitHub Contents API](https://docs.github.com/en/rest/repos/contents) · [Pull request API](https://docs.github.com/en/rest/pulls/pulls) · [Fork API](https://docs.github.com/en/rest/repos/forks)
+
+A repository can host a catalog without hosting the extension code. Fineprint looks up open labeled issues with its v1 petition metadata, then resolves issue links in `fineprint/petitions.json` on the default branch. A missing file means there are no curated links. For example:
+
+```json
+{
+  "version": 1,
+  "issues": ["https://github.com/your-org/petitions/issues/24"]
+}
+```
+
+References to the same issue are deduplicated. Readers of private campaigns need access to the originating repository even when another repository lists them. Closing a GitHub issue removes it from refreshed discovery results.
+
+### Fineprint petition server
+
+Choose **Fineprint petition server** in the same form for email-based signatures. Run `npm start` for the included local server at **http://127.0.0.1:4173**. The web example workspace uses fictional agreements and practice petitions stored in its own browser storage.
+
+For cross-device signing, run the service behind an HTTPS reverse proxy, preserve the external Host header, and point participating extensions’ **Settings → Petition server** to that HTTPS origin. Use a persistent directory for SQLite.
 
 ```sh
 HOST=127.0.0.1 PORT=4173 PUBLIC_ORIGIN=https://petitions.example.org DATA_DIR=/var/lib/fineprint npm start
 ```
 
-The hostname above is an example. This project includes the server and requires a host for public use. The server accepts organizer-submitted petitions. It counts distinct email addresses per petition using a keyed hash. Email ownership is unverified. Back up the database with a SQLite-aware backup or stop the service before copying its data directory.
+The hostname above is an example. The server counts distinct email addresses per petition using a keyed hash. Email ownership is unverified. Back up the database with a SQLite-aware backup or stop the service before copying its data directory.
 
 ## Data handling
 
-- Agreement text, signup suggestions, saved campaign references, and review status stay in the extension’s local storage. The signup detector reads button labels, form structure, and public terms links. It does not read passwords or typed form values.
-- Snapshot requests go directly from Chrome to the terms site with credentials omitted.
-- Looking up petitions sends a fingerprint derived from the terms URL and the two version hashes to the configured server.
+- Visited site origins, detected signup dates, public terms links, snapshots, local summaries, and the last 100 diagnostic events are stored on the device. Discovery inspects link labels and signup controls. It does not read typed form values. Incognito tabs are excluded from automatic discovery.
+- Snapshot requests go directly to the terms site with credentials omitted. Selecting a hosted chat shares the prepared prompt with that provider, and prompt-bearing URLs can appear in browser history. Local analysis calls the loopback model server.
+- Following a GitHub catalog requests its issues and curated references. GitHub receives the repository and issue identifiers. Matching them to agreements happens in the extension. Publishing a GitHub petition shares the issue text and its matching metadata with people who have repository access. Inclusion PRs add the original issue URL.
+- Looking up server-hosted petitions sends a fingerprint derived from the terms URL and the two version hashes to the configured server.
 - Publishing sends the service name, terms URL, selected change excerpts, title, requested action, signature goal, and change fingerprint. The petition page displays the excerpts and links to the source.
 - Signing sends an email address to the petition server. The database stores only its petition-specific keyed hash. Public responses include an aggregate count.
 
@@ -54,7 +94,9 @@ The hostname above is an example. This project includes the server and requires 
 npm test
 ```
 
-The regression tests cover duplicate and concurrent signature submissions, idempotent petition publication, persistence after restart, revision fingerprints, rollbacks, and URL handling.
+The regression tests cover GitHub catalog parsing, filtered discovery, publication retries, cross-repository proposals, first-snapshot petitions, duplicate and concurrent signature submissions, idempotent petition publication, persistence after restart, revision fingerprints, rollbacks, and URL handling.
+
+Run `npx playwright-core install chromium` and `npm run test:chrome` for an isolated unpacked-extension test. GitHub publishing and PR interactions use a simulated API in this test. Set `TEST_CHROME` to use a Chrome for Testing executable already on disk. Set `FINEPRINT_QA_MODEL` to an available LM Studio model ID to also exercise real local inference using a fictional agreement.
 
 ## Artwork
 

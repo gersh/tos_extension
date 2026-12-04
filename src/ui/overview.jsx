@@ -53,7 +53,13 @@ export function PetitionCard({ p, open }) {
       </span>
       <h3>{p.title}</h3>
       <p className="petition-source">{p.service}</p>
-      <Progress p={p} />
+      {p.kind === "github" ? (
+        <p className="small muted">
+          {p.count} GitHub supporters · Goal {p.goal}
+        </p>
+      ) : (
+        <Progress p={p} />
+      )}
       <button
         className="text-action"
         onClick={() => open({ kind: "petition", p })}
@@ -104,7 +110,7 @@ export function Overview({ s, changes, open, go }) {
           <h2>{briefing}</h2>
           <p>
             {first
-              ? "Save the terms you agree to, so you can see exactly what changes."
+              ? "Visit a site to start tracking its published terms, or add an agreement here."
               : unread
                 ? "Compare the latest terms with the versions you saved."
                 : "Your next detected update will appear in the change inbox."}
@@ -116,12 +122,12 @@ export function Overview({ s, changes, open, go }) {
             {first ? "Track an agreement" : "Open change inbox"}
             <ArrowRight size={15} />
           </button>
-          {first && !s.settings.detection && (
+          {first && s.settings.autoTrack === false && (
             <button
               className="setup-detection text-action"
               onClick={() => open({ kind: "settings" })}
             >
-              Set up signup detection
+              Enable automatic tracking
             </button>
           )}
         </div>
@@ -159,7 +165,7 @@ export function Overview({ s, changes, open, go }) {
           hint={
             s.petitions
               .reduce((total, p) => total + p.count, 0)
-              .toLocaleString() + " total signatures"
+              .toLocaleString() + " total supporters"
           }
           icon={Megaphone}
           tone="mint"
@@ -195,7 +201,7 @@ export function Overview({ s, changes, open, go }) {
             <PetitionCard p={s.petitions[0]} open={open} />
           ) : (
             <Empty icon={Megaphone} title="No saved petitions">
-              Open a change to find a petition or start one.
+              Open an agreement or revision to find or start a petition.
             </Empty>
           )}
         </section>

@@ -25,10 +25,13 @@ export async function editExample(fn) {
   });
 }
 export async function grant(url) {
-  const allowed = await chrome.permissions.request({
+  const allowed = await chrome.permissions.contains({
     origins: [hostPattern(url)],
   });
-  if (!allowed) throw new Error("Site access was declined.");
+  if (!allowed)
+    throw new Error(
+      "Enable Fineprint site access in Chrome’s extension settings.",
+    );
 }
 export async function api(base, path, body) {
   let res;

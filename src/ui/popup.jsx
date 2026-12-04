@@ -11,7 +11,8 @@ function Popup() {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [done, setDone] = useState(false),
-    [known, setKnown] = useState([]);
+    [known, setKnown] = useState([]),
+    [site, setSite] = useState("");
   useEffect(() => {
     (async () => {
       const [tab] = await chrome.tabs.query({
@@ -19,7 +20,7 @@ function Popup() {
         currentWindow: true,
       });
       const s = await rpc("read");
-      setKnown(s.agreements.map((a) => a.url));
+      setKnown(s.agreements.flatMap((a) => [a.url, ...(a.aliases || [])]));
       if (!tab?.url || !/^https?:/.test(tab.url)) return;
       const [found] = await chrome.scripting.executeScript({
         target: { tabId: tab.id },
@@ -27,7 +28,16 @@ function Popup() {
       });
       if (found?.result) {
         setName(found.result.name);
-        setUrl(found.result.url);
+        const target =
+          s.agreements.find(
+            (a) =>
+              a.url === found.result.url ||
+              a.aliases?.includes(found.result.url),
+          ) ||
+          (!found.result.url &&
+            s.agreements.find((a) => a.sites?.includes(found.result.site)));
+        setSite(found.result.site);
+        setUrl(target?.url || found.result.url);
       }
     })().catch(() => {});
   }, []);
@@ -44,7 +54,8 @@ function Popup() {
           setBusy(true);
           try {
             await grant(url);
-            await rpc("track", { name, url });
+            const saved = await rpc("track", { name, url, site });
+            setUrl(saved.url);
             setDone(true);
           } catch (e) {
             setError(e.message);
@@ -93,6 +104,11 @@ function Popup() {
               : "Track agreement"}
         </button>
       </form>
+      {/^https?:\/\//.test(url) && (
+        <a className="popup-open" href={url} target="_blank" rel="noreferrer">
+          Open terms of service <ArrowUpRight size={16} />
+        </a>
+      )}
       <button
         className="popup-open"
         onClick={() =>

@@ -15,12 +15,18 @@ import { Modal, Mark, Tag, Progress, dateText } from "./shared.jsx";
 import {
   changesOf,
   changeKey,
+  termsKey,
   edits,
   termsUrl,
   serverOrigin,
 } from "../model.js";
-import { installed, grant, api } from "./client.js";
+import { installed, grant, api, rpc } from "./client.js";
 import { examples, exampleAgreement } from "../demo.js";
+import { RepositorySettings, Proposal } from "./catalog.jsx";
+import { ComposePetition, PetitionEvidence } from "./compose.jsx";
+import { followedPetitions, relevantTo } from "../catalog.js";
+import { Analysis } from "./analysis.jsx";
+import { ActivityLog } from "./logs.jsx";
 import { ChangeRow } from "./overview.jsx";
 
 export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
@@ -28,12 +34,14 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
     [busy, setBusy] = useState(false),
     [found, setFound] = useState(null);
   const [name, setName] = useState(m.candidate?.name || ""),
-    [url, setUrl] = useState(m.candidate?.url || ""),
-    [title, setTitle] = useState(""),
-    [ask, setAsk] = useState(""),
-    [goal, setGoal] = useState(500);
+    [url, setUrl] = useState(m.candidate?.url || "");
   const [server, setServer] = useState(s.settings.server),
-    [detect, setDetect] = useState(s.settings.detection);
+    [autoTrack, setAutoTrack] = useState(s.settings.autoTrack ?? true),
+    [notifications, setNotifications] = useState(
+      s.settings.notifications ?? true,
+    ),
+    [modelPort, setModelPort] = useState(s.settings.modelPort || ""),
+    [modelId, setModelId] = useState(s.settings.modelId || "");
   const [p, setP] = useState(m.p),
     [email, setEmail] = useState(""),
     [signed, setSigned] = useState(
@@ -52,7 +60,7 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
     () => (c ? edits(c.before.text, c.after.text) : null),
     [c],
   );
-  const [requestId] = useState(() => crypto.randomUUID());
+
   const a = s.agreements.find((a) => a.id === m.id);
   const execute = async (fn) => {
     setError("");
@@ -99,7 +107,8 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
       else st.petitions[i] = p;
     });
   useEffect(() => {
-    if (m.kind !== "petition" || example || !m.p?.url) return;
+    if (m.kind !== "petition" || example || !m.p?.url || m.p.kind === "github")
+      return;
     let alive = true;
     api(new URL(m.p.url).origin, "/api/petitions/" + m.p.id)
       .then(async (fresh) => {
@@ -117,6 +126,84 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
     };
   }, [m.kind, m.p, example]);
 
+  async function findFor(subject, change) {
+    setError("");
+    setBusy(true);
+    setFound(null);
+    try {
+      const key = change ? await changeKey(change) : await termsKey(subject);
+      const matches = (p) =>
+        change ? p.key === key : p.scope === "terms" && relevantTo(p, subject);
+      const results = new Map(
+        s.petitions.filter(matches).map((p) => [p.url || p.id, p]),
+      );
+      if (!example) {
+        await rpc("refreshCatalogs");
+        const fresh = await rpc("read");
+        for (const p of followedPetitions(fresh).filter(matches))
+          results.set(p.url, p);
+        const warnings = Object.entries(fresh.catalogs || {})
+          .filter(
+            ([repo, c]) =>
+              fresh.settings.followedRepos.includes(repo) && c.error,
+          )
+          .map(([repo, c]) => repo + ": " + c.error);
+        try {
+          await permission();
+          for (const p of await api(
+            s.settings.server,
+            "/api/petitions?change=" + key,
+          )) {
+            p.url = s.settings.server + "/p/" + p.id;
+            results.set(p.url, p);
+          }
+        } catch {
+          warnings.push(
+            "Petition server unavailable. Showing saved and repository results.",
+          );
+        }
+        if (warnings.length) setError(warnings.join(" "));
+      }
+      setFound([...results.values()]);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const results = found && (
+    <div className="found">
+      {!found.length ? (
+        <p>No matching petitions found.</p>
+      ) : (
+        found.map((p) => (
+          <button
+            key={p.url || p.id}
+            className="found-row"
+            onClick={() => open({ kind: "petition", p })}
+          >
+            {p.title}
+            <ArrowRight size={15} />
+          </button>
+        ))
+      )}
+    </div>
+  );
+  if (m.kind === "repositories" && !example)
+    return <RepositorySettings s={s} close={close} tell={tell} />;
+  if (m.kind === "create" && (a || c))
+    return (
+      <ComposePetition
+        agreement={a}
+        change={c}
+        s={s}
+        example={example}
+        save={save}
+        open={open}
+        close={close}
+        tell={tell}
+      />
+    );
   if (m.kind === "add")
     return shell(
       example ? "Track an example agreement" : "Track an agreement",
@@ -132,7 +219,12 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
               });
             } else {
               await grant(termsUrl(url));
-              await act("track", { name, url, candidate: m.candidate?.id });
+              await act("track", {
+                name,
+                url,
+                candidate: m.candidate?.id,
+                site: m.candidate?.site,
+              });
             }
             finish("Agreement added to your watchlist.");
           });
@@ -239,6 +331,29 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
             Open original terms <ExternalLink size={14} />
           </a>
         )}
+        <section className="collective">
+          <h3>Petitions about these terms</h3>
+          <p>
+            Challenge a clause in the current snapshot or find an existing
+            campaign.
+          </p>
+          <div className="buttons">
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() => findFor(a)}
+            >
+              Find petitions
+            </button>
+            <button
+              className="primary"
+              onClick={() => open({ kind: "create", id: a.id })}
+            >
+              Start a petition about these terms
+            </button>
+          </div>
+          {results}
+        </section>
         <h3>Saved snapshots</h3>
         <div className="snapshots">
           {a.versions
@@ -325,111 +440,6 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
     const before =
         delta.removed.join("\n") || "(No prior wording in this excerpt.)",
       after = delta.added.join("\n") || "(This wording was removed.)";
-    if (m.kind === "create")
-      return shell(
-        "Start a petition",
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            execute(async () => {
-              await permission();
-              const key = await changeKey(c);
-              const data = {
-                requestId,
-                key,
-                service: c.agreement.name,
-                source: c.agreement.url,
-                title: title.trim(),
-                ask: ask.trim(),
-                goal: Number(goal),
-                before: before.slice(0, 2400),
-                after: after.slice(0, 2400),
-              };
-              const p = example
-                ? {
-                    ...data,
-                    id: crypto.randomUUID(),
-                    example: true,
-                    count: 0,
-                    date: new Date().toISOString(),
-                  }
-                : await api(s.settings.server, "/api/petitions", data);
-              if (!example) p.url = s.settings.server + "/p/" + p.id;
-              await save(p);
-              open({ kind: "petition", p });
-              tell(
-                example ? "Example petition created." : "Petition published.",
-              );
-            });
-          }}
-        >
-          <p className="description">
-            {example
-              ? "Create a practice petition in the example workspace."
-              : "Your title, request, service name, source URL, and the excerpts below will appear on the shared petition page."}
-          </p>
-          <label>
-            Petition title
-            <input
-              required
-              maxLength={150}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="What should the service change?"
-            />
-          </label>
-          <label>
-            Requested action
-            <textarea
-              required
-              rows={3}
-              maxLength={2400}
-              value={ask}
-              onChange={(e) => setAsk(e.target.value)}
-              placeholder="Describe the change you want and why it matters."
-            />
-          </label>
-          <label>
-            Signature goal
-            <input
-              type="number"
-              min={1}
-              max={10000000}
-              required
-              value={goal}
-              onChange={(e) => setGoal(e.target.value)}
-            />
-          </label>
-          <details>
-            <summary>Review the public source and excerpts</summary>
-            <p>
-              {c.agreement.name}
-              <br />
-              {c.agreement.url}
-            </p>
-            <Quotes
-              before={before.slice(0, 2400)}
-              after={after.slice(0, 2400)}
-            />
-          </details>
-          {!example && (
-            <p className="small muted">Publishing to {s.settings.server}</p>
-          )}
-          <div className="actions">
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => open({ kind: "change", id: c.id })}
-            >
-              Back
-            </button>
-            <button disabled={busy} className="primary">
-              <Megaphone size={15} />
-              {example ? "Create example petition" : "Publish petition"}
-            </button>
-          </div>
-        </form>,
-      );
     return shell(
       "Review change",
       <>
@@ -480,6 +490,13 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
             {c.after.reviewed ? "Reviewed" : "Mark as reviewed"}
           </button>
         </div>
+        <Analysis
+          change={c}
+          comparison={comparison}
+          s={s}
+          act={act}
+          tell={tell}
+        />
         <section className="collective">
           <h3>
             <Megaphone size={18} />
@@ -493,25 +510,7 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
             <button
               className="secondary"
               disabled={busy}
-              onClick={() =>
-                execute(async () => {
-                  await permission();
-                  const key = await changeKey(c);
-                  setFound(
-                    example
-                      ? s.petitions.filter((p) => p.key === key)
-                      : (
-                          await api(
-                            s.settings.server,
-                            "/api/petitions?change=" + key,
-                          )
-                        ).map((p) => ({
-                          ...p,
-                          url: s.settings.server + "/p/" + p.id,
-                        })),
-                  );
-                })
-              }
+              onClick={() => findFor(c.agreement, c)}
             >
               Find petitions
             </button>
@@ -523,29 +522,56 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
               Start petition
             </button>
           </div>
-          {found && (
-            <div className="found">
-              {!found.length ? (
-                <p>No petitions for this change yet.</p>
-              ) : (
-                found.map((p) => (
-                  <button
-                    key={p.id}
-                    className="found-row"
-                    onClick={() => open({ kind: "petition", p })}
-                  >
-                    {p.title}
-                    <ArrowRight size={15} />
-                  </button>
-                ))
-              )}
-            </div>
-          )}
+          {results}
         </section>
       </>,
       true,
     );
   }
+  if (m.kind === "petition" && p?.kind === "github")
+    return shell(
+      "GitHub petition",
+      <>
+        <Tag color="green">
+          {p.scope === "terms" ? "Existing terms" : "Terms change"}
+        </Tag>
+        <h2 className="petition-title">{p.title}</h2>
+        <p className="muted">{p.service}</p>
+        <p className="pre">{p.ask}</p>
+        <p>
+          {p.count} GitHub supporters · Goal {p.goal}
+        </p>
+        <PetitionEvidence p={p} />
+        <a href={p.source} target="_blank" rel="noreferrer">
+          Open source agreement ↗
+        </a>
+        <div className="buttons extra">
+          <a className="primary" href={p.url} target="_blank" rel="noreferrer">
+            Support on GitHub ↗
+          </a>
+          <button
+            className="secondary"
+            disabled={busy}
+            onClick={() =>
+              execute(async () => {
+                const fresh = await rpc("githubIssue", { url: p.url });
+                if (!fresh)
+                  throw new Error("This petition is closed or unavailable.");
+                setP(fresh);
+                await save(fresh);
+                tell("Petition saved.");
+              })
+            }
+          >
+            Refresh and save
+          </button>
+        </div>
+        <p className="small muted">
+          Add a 👍 on the original issue to register your support.
+        </p>
+        <Proposal p={p} />
+      </>,
+    );
   if (m.kind === "petition" && p)
     return shell(
       example ? "Example petition" : "Petition",
@@ -556,8 +582,8 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
         <p className="pre">{p.ask}</p>
         <Progress p={p} />
         <details>
-          <summary>See the change behind this petition</summary>
-          <Quotes before={p.before} after={p.after} />
+          <summary>See the wording behind this petition</summary>
+          <PetitionEvidence p={p} />
           {!example && (
             <a href={p.source} target="_blank" rel="noreferrer">
               Source agreement ↗
@@ -650,13 +676,15 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
           e.preventDefault();
           execute(async () => {
             const base = serverOrigin(server);
-            if (installed && !example && detect && !s.settings.detection) {
-              const origins = ["http://*/*", "https://*/*"];
-              if (!(await chrome.permissions.request({ origins })))
-                throw new Error("Browser permission was declined.");
-            }
-            await act("settings", { server: base, detection: detect }, (st) => {
-              st.settings = { server: base, detection: detect };
+            const settings = {
+              server: base,
+              autoTrack,
+              notifications,
+              modelPort: Number(modelPort) || 0,
+              modelId,
+            };
+            await act("settings", settings, (st) => {
+              Object.assign(st.settings, settings);
             });
             finish("Settings saved.");
           });
@@ -668,17 +696,62 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
         <label className="check-label">
           <input
             type="checkbox"
-            checked={detect}
-            onChange={(e) => setDetect(e.target.checked)}
+            checked={autoTrack}
+            onChange={(e) => setAutoTrack(e.target.checked)}
           />
           <span>
-            <strong>Detect signups</strong>
+            <strong>Auto-add visited sites</strong>
             <small>
-              Suggest an agreement when you submit a signup form. Confirm each
-              suggestion in your watchlist. Applies to newly loaded pages.
+              Find and track public terms on each site you visit. Sites with
+              missing links appear in Agreements.
             </small>
           </span>
         </label>
+        <label className="check-label">
+          <input
+            type="checkbox"
+            checked={notifications}
+            onChange={(e) => setNotifications(e.target.checked)}
+          />
+          <span>
+            <strong>Notify me when terms change</strong>
+            <small>
+              Open a desktop notification to review the exact revision.
+            </small>
+          </span>
+        </label>
+        <details>
+          <summary>Local model settings (optional)</summary>
+          <label>
+            LM Studio port
+            <input
+              type="number"
+              min="1"
+              max="65535"
+              value={modelPort}
+              onChange={(e) => setModelPort(e.target.value)}
+              placeholder="Auto-detect 1234 or 1235"
+            />
+          </label>
+          <label>
+            Preferred local model ID
+            <input
+              value={modelId}
+              onChange={(e) => setModelId(e.target.value)}
+              placeholder="Choose a model when reviewing a change"
+            />
+          </label>
+        </details>
+        {!example && installed && <ActivityLog />}
+        {!example && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => open({ kind: "repositories" })}
+          >
+            Manage GitHub repositories
+          </button>
+        )}
         <label>
           Petition server
           <input
@@ -749,8 +822,8 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
           <li>
             <b>Save your first agreement</b>
             <p>
-              Open Fineprint from the toolbar on a signup or terms page. Confirm
-              the service and terms URL, then select Track agreement.
+              Visit a site. Fineprint finds its published terms and saves the
+              first version. Open Agreements to supply any missing links.
             </p>
           </li>
           <li>
@@ -763,7 +836,8 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
           <li>
             <b>Organize a petition</b>
             <p>
-              Open a change to find or start a petition. Start the included
+              Open any agreement or revision to publish a petition in a GitHub
+              repository. To collect signatures by email, start the included
               petition server with <code>npm start</code>. For signatures across
               devices, configure a shared HTTPS server in Settings.
             </p>

@@ -66,6 +66,37 @@ test("petitions survive restarts, deduplicate retries and count signatures per p
   const list = await (await fetch(base + path + "?change=" + data.key)).json();
   assert.equal(list.length, 1);
   assert.equal(list[0].id, p.id);
+  const standingData = {
+    ...data,
+    requestId: randomUUID(),
+    key: "c".repeat(64),
+    scope: "terms",
+    before: "",
+    after: "A clause from the first saved agreement.",
+    snapshotHash: "d".repeat(64),
+    snapshotDate: "2026-12-01T00:00:00.000Z",
+  };
+  const standingResponse = await post(path, standingData);
+  assert.equal(standingResponse.status, 201);
+  const standing = await standingResponse.json();
+  assert.equal(standing.scope, "terms");
+  assert.equal(standing.before, "");
+  assert.equal(standing.snapshotHash, standingData.snapshotHash);
+  assert.equal(
+    (
+      await (
+        await post(path + "/" + standing.id + "/sign", {
+          email: "reader@example.test",
+        })
+      ).json()
+    ).count,
+    1,
+  );
+  assert.equal(
+    (await (await fetch(base + path + "?change=" + standing.key)).json())[0]
+      .after,
+    standingData.after,
+  );
   const another = await (
     await post(path, {
       ...data,

@@ -1,7 +1,13 @@
+import { defaultRepository } from "./catalog.js";
 import { diffArrays } from "diff";
 
 export const defaultSettings = {
-  detection: false,
+  followedRepos: [defaultRepository],
+  publishRepo: "",
+  autoTrack: true,
+  notifications: true,
+  modelPort: 0,
+  modelId: "",
   server: "http://127.0.0.1:4173",
 };
 export const emptyState = () => ({
@@ -97,4 +103,13 @@ export function changesOf(state) {
     .sort((a, b) => b.after.date.localeCompare(a.after.date));
 }
 export const changeKey = (c) =>
-  hash([c.agreement.url, c.before.hash, c.after.hash].join("\n"));
+  hash(
+    [
+      c.after.sourceUrl || c.agreement.keyUrl || c.agreement.url,
+      c.before.hash,
+      c.after.hash,
+    ].join("\n"),
+  );
+
+export const termsKey = (a, v = a.versions.at(-1)) =>
+  hash(["terms", v.sourceUrl || a.url, v.hash].join("\n"));

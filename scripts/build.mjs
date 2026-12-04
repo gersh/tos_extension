@@ -1,6 +1,11 @@
 import { build } from "esbuild";
-import { cp, copyFile, mkdir } from "node:fs/promises";
+import { repoName } from "../src/catalog.js";
+import { cp, copyFile, mkdir, readFile } from "node:fs/promises";
 
+const config = JSON.parse(await readFile("fineprint.config.json", "utf8"));
+const defaultRepo = repoName(
+  process.env.FINEPRINT_DEFAULT_REPOSITORY || config.defaultRepository,
+);
 await mkdir("dist", { recursive: true });
 await cp("public", "dist", { recursive: true });
 await copyFile(
@@ -25,12 +30,15 @@ await build({
   target: "chrome116",
   minify: true,
   jsx: "automatic",
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: {
+    __FINEPRINT_DEFAULT_REPO__: JSON.stringify(defaultRepo),
+    "process.env.NODE_ENV": '"production"',
+  },
   logLevel: "info",
 });
 
 const { zipSync } = await import("fflate");
-const { readFile, readdir, writeFile } = await import("node:fs/promises");
+const { readdir, writeFile } = await import("node:fs/promises");
 const files = {};
 async function collect(folder = "") {
   for (const entry of await readdir("dist/" + folder, {

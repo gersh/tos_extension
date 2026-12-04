@@ -26,7 +26,10 @@ import {
   PetitionCard,
   Empty,
 } from "./overview.jsx";
-import { Detail, EmailField, Quotes } from "./details.jsx";
+import { RepositoryFeed } from "./catalog.jsx";
+import { PetitionEvidence } from "./compose.jsx";
+import { followedPetitions } from "../catalog.js";
+import { Detail, EmailField } from "./details.jsx";
 import { installed, rpc, loadState, editExample, api } from "./client.js";
 import { changesOf } from "../model.js";
 
@@ -49,12 +52,18 @@ const getPage = () =>
     (name) => encodeURIComponent(name) === location.hash.slice(1),
   ) || "Overview";
 function Dashboard() {
+  const revision = installed
+    ? new URLSearchParams(location.search).get("revision")
+    : null;
   const [page, setPage] = useState(getPage),
     [example, setExample] = useState(
-      !installed || localStorage.getItem("fineprint.space") === "example",
+      !installed ||
+        (!revision && localStorage.getItem("fineprint.space") === "example"),
     ),
     [s, setS] = useState(null);
-  const [m, open] = useState(null),
+  const [m, open] = useState(
+      revision ? { kind: "change", id: revision } : null,
+    ),
     [msg, tell] = useState(""),
     [loadError, setLoadError] = useState(""),
     [mobile, setMobile] = useState(false),
@@ -292,9 +301,9 @@ function Dashboard() {
             <div className="signup-notice">
               <span>
                 <FileStack size={17} />
-                {s.candidates.length} signup{" "}
-                {s.candidates.length === 1 ? "suggestion" : "suggestions"} ready
-                to confirm
+                {s.candidates.length}{" "}
+                {s.candidates.length === 1 ? "site needs" : "sites need"} a
+                terms link
               </span>
               <button className="text-action" onClick={() => go("Agreements")}>
                 Review <ArrowRight size={14} />
@@ -309,14 +318,17 @@ function Dashboard() {
               {s.candidates.length > 0 && (
                 <section className="panel spaced">
                   <div className="panel-head">
-                    <h2>Suggested from signups</h2>
+                    <h2>Sites awaiting terms</h2>
                     <Tag color="violet">{s.candidates.length}</Tag>
                   </div>
                   {s.candidates.map((c) => (
                     <div className="candidate" key={c.id}>
                       <span className="row-copy">
                         <strong>{c.name}</strong>
-                        <small>{c.site}</small>
+                        <small>
+                          {c.site}
+                          {c.error ? " · " + c.error : ""}
+                        </small>
                       </span>
                       <button
                         className="secondary"
@@ -332,7 +344,7 @@ function Dashboard() {
                         className="primary"
                         onClick={() => open({ kind: "add", candidate: c })}
                       >
-                        Review suggestion
+                        Set terms link
                       </button>
                     </div>
                   ))}
@@ -406,6 +418,15 @@ function Dashboard() {
           )}
           {page === "Petitions" && (
             <>
+              {!example && (
+                <RepositoryFeed
+                  s={s}
+                  open={open}
+                  petitions={followedPetitions(s).filter((p) =>
+                    matches(p.title + " " + p.service),
+                  )}
+                />
+              )}
               <div className="section-tools">
                 <h2>
                   Saved petitions{" "}
@@ -434,16 +455,16 @@ function Dashboard() {
                       !search && (
                         <button
                           className="text-action"
-                          onClick={() => go("Change inbox")}
+                          onClick={() => go("Agreements")}
                         >
-                          Open change inbox <ArrowRight size={14} />
+                          Choose an agreement <ArrowRight size={14} />
                         </button>
                       )
                     }
                   >
                     {search
                       ? "Try another title or service name."
-                      : "Find or start a petition from an agreement change."}
+                      : "Open an agreement or a revision to find or start a petition."}
                   </Empty>
                 </section>
               )}
@@ -504,7 +525,7 @@ function PublicPetition() {
             <Progress p={p} />
             <details>
               <summary>Compare the terms</summary>
-              <Quotes before={p.before} after={p.after} />
+              <PetitionEvidence p={p} />
               <a href={p.source} target="_blank" rel="noreferrer">
                 Open source agreement ↗
               </a>
