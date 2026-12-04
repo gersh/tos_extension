@@ -1,4 +1,4 @@
-import { sites, petitions } from "./inbox-data.js";
+import { sites, petitions } from "./inbox-data.js?v=1.4.0";
 
 const byId = (id) => document.getElementById(id);
 const endpoint =
