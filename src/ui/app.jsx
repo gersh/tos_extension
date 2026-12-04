@@ -26,6 +26,8 @@ import {
   PetitionCard,
   Empty,
 } from "./overview.jsx";
+import { signPracticePetition } from "../demo.js";
+import { InboxCampaigns } from "./inbox.jsx";
 import { RepositoryFeed } from "./catalog.jsx";
 import { EmailContact, PetitionEvidence } from "./compose.jsx";
 import { followedPetitions } from "../catalog.js";
@@ -44,7 +46,8 @@ const subtitles = {
     "Your agreements, recent changes, and collective action at a glance.",
   Agreements:
     "A watchlist of the terms you’ve saved and when they were last checked.",
-  "Change inbox": "Compare updated terms with the wording you saved.",
+  "Change inbox":
+    "See which changes affect your websites and sign petitions for better terms.",
   Petitions: "Follow the collective response to changes in your agreements.",
 };
 const getPage = () =>
@@ -58,7 +61,9 @@ function Dashboard() {
   const [page, setPage] = useState(getPage),
     [example, setExample] = useState(
       !installed ||
-        (!revision && localStorage.getItem("fineprint.space") === "example"),
+        (!revision &&
+          (new URLSearchParams(location.search).has("demo") ||
+            localStorage.getItem("fineprint.space") === "example")),
     ),
     [s, setS] = useState(null);
   const [m, open] = useState(
@@ -68,6 +73,7 @@ function Dashboard() {
     [loadError, setLoadError] = useState(""),
     [mobile, setMobile] = useState(false),
     [search, setSearch] = useState(""),
+    [siteId, setSiteId] = useState(""),
     [filter, setFilter] = useState("All");
   useEffect(() => {
     const listen = () => {
@@ -120,6 +126,10 @@ function Dashboard() {
       return () => clearTimeout(id);
     }
   }, [msg]);
+  useEffect(() => {
+    if (installed && !example && page === "Change inbox")
+      rpc("refreshCatalogs").catch((e) => tell(e.message));
+  }, [example, page]);
   const act = async (type, payload, fn) => {
     if (example) setS(await editExample(fn));
     else {
@@ -129,11 +139,14 @@ function Dashboard() {
   };
   const changes = useMemo(() => (s ? changesOf(s) : []), [s]);
   const unread = changes.filter((c) => !c.after.reviewed).length;
-  function switchSpace(v) {
+  function switchSpace(v, destination = "Overview") {
+    setSiteId("");
+    if (location.search)
+      history.replaceState(null, "", location.pathname + location.hash);
     if (v !== example) setS(null);
     setExample(v);
     localStorage.setItem("fineprint.space", v ? "example" : "personal");
-    go("Overview");
+    go(destination);
   }
   if (loadError)
     return (
@@ -157,9 +170,10 @@ function Dashboard() {
     text.toLowerCase().includes(search.trim().toLowerCase());
   const visibleChanges = changes.filter(
     (c) =>
+      (!siteId || c.agreement.id === siteId) &&
       (filter === "All" ||
         (filter === "Unread" ? !c.after.reviewed : c.after.reviewed)) &&
-      matches(c.agreement.name + " " + c.topic.label),
+      matches(c.agreement.name + " " + c.topic.label + " " + c.topic.excerpt),
   );
   const visibleAgreements = s.agreements.filter((a) =>
     matches(a.name + " " + a.url),
@@ -387,34 +401,52 @@ function Dashboard() {
             </>
           )}
           {page === "Change inbox" && (
-            <section className="panel">
-              <div className="panel-head wrap">
-                <div className="tabs" aria-label="Filter changes">
-                  {["All", "Unread", "Reviewed"].map((f) => (
-                    <button
-                      aria-pressed={filter === f}
-                      className={filter === f ? "selected" : ""}
-                      onClick={() => setFilter(f)}
-                      key={f}
-                    >
-                      {f}
-                    </button>
-                  ))}
+            <>
+              <InboxCampaigns
+                s={s}
+                example={example}
+                open={open}
+                signPractice={(id) =>
+                  act("savePetition", {}, (st) =>
+                    signPracticePetition(st, id),
+                  ).catch((e) => tell(e.message))
+                }
+                tryExample={() => switchSpace(true, "Change inbox")}
+                siteId={siteId}
+                setSiteId={setSiteId}
+              />
+              <section className="panel">
+                <div className="panel-head">
+                  <h2>Recent terms changes</h2>
                 </div>
-                {searchBox("Search changes")}
-              </div>
-              {visibleChanges.length ? (
-                visibleChanges.map((c) => (
-                  <ChangeRow key={c.id} change={c} open={open} />
-                ))
-              ) : (
-                <Empty title="No changes here">
-                  {search
-                    ? "Try another search."
-                    : "Detected updates matching this filter will appear here."}
-                </Empty>
-              )}
-            </section>
+                <div className="panel-head wrap">
+                  <div className="tabs" aria-label="Filter changes">
+                    {["All", "Unread", "Reviewed"].map((f) => (
+                      <button
+                        aria-pressed={filter === f}
+                        className={filter === f ? "selected" : ""}
+                        onClick={() => setFilter(f)}
+                        key={f}
+                      >
+                        {f}
+                      </button>
+                    ))}
+                  </div>
+                  {searchBox("Search changes")}
+                </div>
+                {visibleChanges.length ? (
+                  visibleChanges.map((c) => (
+                    <ChangeRow key={c.id} change={c} open={open} />
+                  ))
+                ) : (
+                  <Empty title="No changes here">
+                    {search
+                      ? "Try another search."
+                      : "Detected updates matching this filter will appear here."}
+                  </Empty>
+                )}
+              </section>
+            </>
           )}
           {page === "Petitions" && (
             <>
@@ -523,9 +555,15 @@ function PublicPetition() {
             <p className="muted">{p.service}</p>
             <p className="pre">{p.ask}</p>
             <Progress p={p} />
-            <EmailContact petition={{ ...p, url: location.origin + "/p/" + id }} />
+            <EmailContact
+              petition={{ ...p, url: location.origin + "/p/" + id }}
+            />
             <details>
-              <summary>{p.scope === "terms" ? "Read the cited clause" : "Compare the terms"}</summary>
+              <summary>
+                {p.scope === "terms"
+                  ? "Read the cited clause"
+                  : "Compare the terms"}
+              </summary>
               <PetitionEvidence p={p} />
               <a href={p.source} target="_blank" rel="noreferrer">
                 Open source agreement ↗

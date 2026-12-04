@@ -134,6 +134,16 @@ export function issueBody(p) {
     .filter(Boolean)
     .join("\n\n");
 }
+export function githubIssueDraft(repo, petition) {
+  const body = issueBody(petition);
+  const url = new URL("https://github.com/" + repoName(repo) + "/issues/new");
+  url.searchParams.set("title", petition.title);
+  url.searchParams.set("labels", LABEL);
+  url.searchParams.set("body", body);
+  const needsPaste = url.href.length > 7000;
+  if (needsPaste) url.searchParams.delete("body");
+  return { url: url.href, body, needsPaste };
+}
 export function readIssue(issue) {
   if (issue.pull_request || issue.state !== "open") return null;
   const encoded = issue.body?.match(

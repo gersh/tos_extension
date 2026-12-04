@@ -133,8 +133,8 @@ try {
   const deep = base + "index.html?revision=" + a.id + ":1#Change%20inbox";
   await dash.goto(deep);
   await dash.getByRole("heading", { name: "Review change" }).waitFor();
-  await dash.getByText(first, { exact: true }).waitFor();
-  await dash.getByText(second, { exact: true }).waitFor();
+  await dash.getByRole("dialog").getByText(first, { exact: true }).waitFor();
+  await dash.getByRole("dialog").getByText(second, { exact: true }).waitFor();
   await dash.getByRole("button", { name: "Preview prompt" }).click();
   const prompt = await dash.getByLabel("Analysis prompt").inputValue();
   assert(prompt.includes(first) && prompt.includes(second));
@@ -239,6 +239,33 @@ try {
       emptySite.closeAllConnections();
     });
   }
+  await dash.goto(base + "popup.html");
+  const demoLink = await dash
+    .getByRole("link", { name: "Open demo inbox" })
+    .getAttribute("href");
+  await dash.goto(new URL(demoLink, base).href);
+  await dash
+    .getByRole("heading", { name: "Ask before sharing our notebook activity." })
+    .waitFor();
+  assert.equal(await dash.locator(".campaign-list-items button").count(), 6);
+  assert.equal(await dash.locator(".watch-chips button").count(), 7);
+  assert.equal(await dash.locator(".change-row").count(), 3);
+  await dash.getByRole("button", { name: "Sign sample petition" }).click();
+  await dash.getByRole("button", { name: "✓ Signed", exact: true }).waitFor();
+  await dash.reload();
+  await dash.getByRole("button", { name: "✓ Signed", exact: true }).waitFor();
+  await dash
+    .locator(".watch-chips")
+    .getByRole("button", { name: "Clarity.fm" })
+    .click();
+  await dash.getByRole("heading", { name: "+ Proposed replacement" }).waitFor();
+  await dash
+    .locator(".watch-chips")
+    .getByRole("button", { name: "Prism Mail" })
+    .click();
+  await dash
+    .getByRole("heading", { name: "No petition for this website yet" })
+    .waitFor();
   console.log(
     "Chrome checks passed for automatic discovery, cross-origin and HTML redirects, deduplication, redirect diagnostics, change notifications, review links, chat handoff, changed policy links and notification preferences.",
   );

@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Modal, dateText } from "./shared.jsx";
 import { changeKey, termsKey, edits } from "../model.js";
 import { rpc, grant, api } from "./client.js";
-import { repoName } from "../catalog.js";
+import { githubIssueDraft, issueRef, repoName } from "../catalog.js";
+import { sampleCampaign } from "../demo.js";
 import { petitionPrompt } from "../analysis.js";
 import {
   contactEmails,
@@ -22,9 +23,10 @@ export function EmailContact({ petition }) {
 }
 
 export function PetitionEvidence({ p }) {
+  const proposed = p.proposed || sampleCampaign(p)?.proposed;
   if (p.scope === "terms")
     return (
-      <div className="quotes standing">
+      <div className={"quotes " + (proposed ? "" : "standing")}>
         <section>
           <h4>Clause being challenged</h4>
           <p>{p.after}</p>
@@ -32,16 +34,22 @@ export function PetitionEvidence({ p }) {
             <small>Snapshot from {dateText(p.snapshotDate, true)}</small>
           )}
         </section>
+        {proposed && (
+          <section>
+            <h4>+ Proposed replacement</h4>
+            <p>{proposed}</p>
+          </section>
+        )}
       </div>
     );
   return (
     <div className="quotes">
       <section>
-        <h4>Previous wording</h4>
+        <h4>− Previous wording</h4>
         <p>{p.before}</p>
       </section>
       <section>
-        <h4>Updated wording</h4>
+        <h4>+ Updated wording</h4>
         <p>{p.after}</p>
       </section>
     </div>
@@ -77,16 +85,10 @@ export function ComposePetition({
     [quote, setQuote] = useState(""),
     [mode, setMode] = useState("github"),
     [repo, setRepo] = useState(s.settings.publishRepo || ""),
-    [token, setToken] = useState(""),
-    [connected, setConnected] = useState(null),
+    [draft, setDraft] = useState(null),
+    [issueUrl, setIssueUrl] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  useEffect(() => {
-    if (!example)
-      rpc("githubStatus")
-        .then(setConnected)
-        .catch((e) => setError(e.message));
-  }, [example]);
   const source = v.sourceUrl || a.url;
   const prompt = petitionPrompt({
     service: a.name,
@@ -154,8 +156,8 @@ export function ComposePetition({
         };
       else if (mode === "github") {
         const target = repoName(repo);
-        if (token.trim()) await rpc("githubConnect", { token: token.trim() });
-        p = await rpc("githubPublish", { repo: target, petition: data });
+        setDraft({ ...githubIssueDraft(target, data), target, key });
+        return;
       } else {
         await grant(s.settings.server);
         p = await api(s.settings.server, "/api/petitions", data);
@@ -170,6 +172,112 @@ export function ComposePetition({
       setBusy(false);
     }
   }
+  if (draft)
+    return (
+      <Modal title="Publish on GitHub" onClose={close}>
+        <h3>{title}</h3>
+        <p>
+          Open the issue in {draft.target}, review it, and choose Create issue
+          on GitHub.
+        </p>
+        {draft.needsPaste && (
+          <p className="info">
+            Copy the prepared text below and paste it into the issue body.
+          </p>
+        )}
+        <div className="buttons">
+          <a
+            className="primary"
+            href={draft.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open issue on GitHub ↗
+          </a>
+          <button
+            className="secondary"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(draft.body);
+                tell("Issue text copied.");
+              } catch {
+                setError("Select and copy the prepared issue text below.");
+              }
+            }}
+          >
+            Copy issue text
+          </button>
+        </div>
+        <details open={draft.needsPaste}>
+          <summary>Prepared issue text</summary>
+          <textarea
+            readOnly
+            aria-label="Prepared issue text"
+            rows={6}
+            value={draft.body}
+          />
+        </details>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            setError("");
+            try {
+              const ref = issueRef(issueUrl.trim());
+              if (ref.repo !== draft.target)
+                throw Error("Use the issue URL from " + draft.target + ".");
+              const published = await rpc("githubIssue", { url: ref.url });
+              if (
+                !published ||
+                published.id !== id ||
+                published.key !== draft.key
+              )
+                throw Error(
+                  "This issue does not contain this petition. Keep the prepared issue text when publishing.",
+                );
+              await save(published);
+              open({ kind: "petition", p: published });
+              tell("Published petition saved.");
+            } catch (err) {
+              setError(err.message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <label>
+            Published issue URL
+            <input
+              type="url"
+              required
+              value={issueUrl}
+              onChange={(e) => setIssueUrl(e.target.value)}
+              placeholder={"https://github.com/" + draft.target + "/issues/…"}
+            />
+          </label>
+          <div className="buttons">
+            <button className="primary" disabled={busy}>
+              {busy ? "Checking…" : "Save published petition"}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                setDraft(null);
+                setError("");
+              }}
+            >
+              Edit draft
+            </button>
+          </div>
+        </form>
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
+      </Modal>
+    );
   return (
     <Modal
       title={isTerms ? "Petition about existing terms" : "Start a petition"}
@@ -307,26 +415,9 @@ export function ComposePetition({
                     placeholder="your-account/petitions"
                   />
                 </label>
-                {connected === false && (
-                  <label>
-                    GitHub access token
-                    <input
-                      type="password"
-                      required
-                      autoComplete="off"
-                      value={token}
-                      onChange={(e) => setToken(e.target.value)}
-                    />
-                    <small>
-                      Kept for this browser session. Publishing requires Issues
-                      write access.
-                    </small>
-                  </label>
-                )}
                 <p className="small muted">
-                  Publishing creates a labeled issue visible to people with
-                  access to this repository. Supporters add a 👍 reaction to
-                  that issue.
+                  Review and publish the prepared issue on GitHub using your
+                  browser session. Supporters can add a 👍 to the issue.
                 </p>
               </>
             ) : (
@@ -353,7 +444,9 @@ export function ComposePetition({
               ? "Publishing…"
               : example
                 ? "Create example petition"
-                : "Publish petition"}
+                : mode === "github"
+                  ? "Prepare GitHub issue"
+                  : "Publish petition"}
           </button>
         </div>
       </form>

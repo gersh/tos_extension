@@ -1,15 +1,70 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Petition inbox · Fineprint</title><meta name="description" content="Track service agreements, see exactly which words changed, and sign petitions for better terms.">
-<link rel="icon" href="./assets/mark.svg"><link rel="stylesheet" href="./inbox.css">
-</head><body>
-<header class="mast"><div><a class="brand" href="./"><img width="30" height="30" src="./assets/mark.svg" alt="">Fineprint<span>.</span></a><span class="workspace">Demo workspace</span></div><a href="./sample/">Try signup capture</a></header>
-<main><div class="intro"><div><h1>Petition inbox</h1><p>Petitions for the websites you track. Review the wording and sign for better terms.</p></div></div>
-<div class="board">
-<nav class="sites" aria-label="Filter by tracked site"><h2>Tracked websites <span id="site-total"></span></h2><div id="sites"></div></nav>
-<section class="queue" aria-label="Matching petitions"><h2>Matching petitions <span id="inbox-total"></span></h2><div id="inbox"></div><label class="mobile-picker">Choose a petition<select id="picker"></select></label></section>
-<article id="detail" aria-label="Petition details"></article>
-</div><footer>Sample watchlist with public and fictional service terms. Signatures are shared across browsers. <a href="https://github.com/gersh/tos_extension">Fineprint on GitHub</a></footer></main>
-<noscript>Enable JavaScript to explore the sample inbox, or <a href="https://github.com/gersh/tos_petitions/issues/1">read and support the privacy petition on GitHub</a>.</noscript>
-<script type="module" src="./inbox.js"></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Change inbox · Fineprint</title>
+    <meta
+      name="description"
+      content="Track service agreements, see exactly which words changed, and sign petitions for better terms."
+    />
+    <link rel="icon" href="./assets/mark.svg" />
+    <link rel="stylesheet" href="./inbox.css" />
+  </head>
+  <body>
+    <header class="mast">
+      <div>
+        <a class="brand" href="./"
+          ><img
+            width="30"
+            height="30"
+            src="./assets/mark.svg"
+            alt=""
+          />Fineprint<span>.</span></a
+        ><span class="workspace">Demo workspace</span>
+      </div>
+      <a href="./sample/">Try signup capture</a>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <h1>Change inbox</h1>
+          <p>
+            Petitions for the websites you track. Review the wording and sign
+            for better terms.
+          </p>
+        </div>
+      </div>
+      <div class="board">
+        <nav class="sites" aria-label="Filter by tracked site">
+          <h2>Tracked websites <span id="site-total"></span></h2>
+          <div id="sites"></div>
+        </nav>
+        <section class="queue" aria-label="Matching petitions">
+          <h2>Matching petitions <span id="inbox-total"></span></h2>
+          <div id="inbox"></div>
+          <label class="mobile-picker"
+            >Choose a petition<select id="picker"></select
+          ></label>
+        </section>
+        <article id="detail" aria-label="Petition details"></article>
+      </div>
+      <section class="history" aria-label="Recent terms changes">
+        <h2>Recent terms changes</h2>
+        <div id="changes"></div>
+      </section>
+      <footer>
+        Sample watchlist with public and fictional service terms. Signatures are
+        shared across browsers.
+        <a href="https://github.com/gersh/tos_extension">Fineprint on GitHub</a>
+      </footer>
+    </main>
+    <noscript
+      >Enable JavaScript to explore the sample inbox, or
+      <a href="https://github.com/gersh/tos_petitions/issues/1"
+        >read and support the privacy petition on GitHub</a
+      >.</noscript
+    >
+    <script type="module" src="./inbox.js"></script>
+  </body>
+</html>

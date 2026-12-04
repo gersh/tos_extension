@@ -1,7 +1,7 @@
 import { emptyState, hostPattern } from "../model.js";
 import { seed } from "../demo.js";
 export const installed = location.protocol === "chrome-extension:";
-const key = "fineprint.example.v1";
+const key = "fineprint.example.v2";
 export async function rpc(type, fields = {}) {
   const r = await chrome.runtime.sendMessage({ type, ...fields });
   if (!r?.ok)
@@ -13,6 +13,30 @@ export async function loadState(example) {
   const data = localStorage.getItem(key);
   if (data) return JSON.parse(data);
   const state = await seed();
+  const previous = localStorage.getItem("fineprint.example.v1");
+  if (previous) {
+    const legacy = JSON.parse(previous);
+    const retained = legacy.petitions.filter(
+      (p) => p.signed || !["example-0", "example-1"].includes(p.id),
+    );
+    state.petitions.push(...retained);
+    const oldSeedIds = new Set([
+      "orbitdrive",
+      "formastudio",
+      "relaymusic",
+      "notefield",
+      "prismmail",
+      "gather",
+    ]);
+    state.agreements.push(
+      ...legacy.agreements.filter(
+        (a) =>
+          !state.agreements.some((current) => current.id === a.id) &&
+          (!oldSeedIds.has(a.id) || retained.some((p) => p.source === a.url)),
+      ),
+    );
+    state.settings = legacy.settings;
+  }
   localStorage.setItem(key, JSON.stringify(state));
   return state;
 }

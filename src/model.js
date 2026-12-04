@@ -100,9 +100,17 @@ export function topic(before, after) {
     [/license|ownership|your content/i, "Content rights", "blue"],
   ];
   const match = topics.find(([re]) => re.test(sample));
-  return match
-    ? { label: match[1], color: match[2] }
-    : { label: "General terms", color: "slate" };
+  return {
+    label: match?.[1] || "General terms",
+    color: match?.[2] || "slate",
+    excerpt: (
+      added.find((line) => line.length > 28) ||
+      removed.find((line) => line.length > 28) ||
+      added[0] ||
+      removed[0] ||
+      ""
+    ).slice(0, 180),
+  };
 }
 export function changesOf(state) {
   return state.agreements

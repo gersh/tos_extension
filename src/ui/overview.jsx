@@ -19,8 +19,10 @@ export function ChangeRow({ change: c, open }) {
     >
       <Mark a={c.agreement} />
       <span className="row-copy">
-        <strong>{c.agreement.name}</strong>
-        <span>{c.topic.label} update</span>
+        <strong>
+          {c.agreement.name} · {c.topic.label}
+        </strong>
+        <span className="change-excerpt">{c.topic.excerpt}</span>
       </span>
       <span className="row-end">
         <span>{dateText(c.after.date)}</span>

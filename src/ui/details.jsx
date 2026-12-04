@@ -21,7 +21,12 @@ import {
   serverOrigin,
 } from "../model.js";
 import { installed, grant, api, rpc } from "./client.js";
-import { examples, exampleAgreement } from "../demo.js";
+import {
+  campaignPage,
+  examples,
+  exampleAgreement,
+  signPracticePetition,
+} from "../demo.js";
 import { RepositorySettings, Proposal } from "./catalog.jsx";
 import { ComposePetition, EmailContact, PetitionEvidence } from "./compose.jsx";
 import { followedPetitions, relevantTo } from "../catalog.js";
@@ -549,7 +554,22 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
           <EmailContact petition={p} />
         </div>
         <div className="buttons extra">
-          <a className="primary" href={p.url} target="_blank" rel="noreferrer">
+          {campaignPage(p) && (
+            <a
+              className="primary"
+              href={campaignPage(p)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Sign petition ↗
+            </a>
+          )}
+          <a
+            className={campaignPage(p) ? "secondary" : "primary"}
+            href={p.url}
+            target="_blank"
+            rel="noreferrer"
+          >
             Support on GitHub ↗
           </a>
           <button
@@ -579,13 +599,15 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
     return shell(
       example ? "Example petition" : "Petition",
       <>
-        <Tag color="green">Active petition</Tag>
+        <Tag color="green">
+          {example ? "Practice petition" : "Active petition"}
+        </Tag>
         <h2 className="petition-title">{p.title}</h2>
         <p className="muted">{p.service}</p>
         <p className="pre">{p.ask}</p>
         <Progress p={p} />
         <EmailContact petition={p} />
-        <details>
+        <details open={example || undefined}>
           <summary>See the wording behind this petition</summary>
           <PetitionEvidence p={p} />
           {!example && (
@@ -601,12 +623,7 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
               let updated;
               if (example) {
                 await act("savePetition", {}, (st) => {
-                  const item = st.petitions.find((x) => x.id === p.id);
-                  if (!item.signed) {
-                    item.count++;
-                    item.signed = true;
-                  }
-                  updated = { ...item };
+                  updated = signPracticePetition(st, p.id);
                 });
               } else {
                 await grant(p.url);
@@ -640,7 +657,7 @@ export function Detail({ m, s, example, open, close, act, tell, switchSpace }) {
               {signed
                 ? "Signed"
                 : example
-                  ? "Add sample signature"
+                  ? "Sign sample petition"
                   : "Sign petition"}
             </button>
             {!example && (

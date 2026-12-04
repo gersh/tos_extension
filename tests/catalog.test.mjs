@@ -8,7 +8,7 @@ import {
   readIssue,
   issueBody,
   encodeText,
-  decodeText,
+  githubIssueDraft,
   followedPetitions,
 } from "../src/catalog.js";
 import { termsKey, version } from "../src/model.js";
@@ -39,11 +39,12 @@ const json = (value, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 function fake(handler) {
-  return github("session-only", async (url, opts) => {
+  return github(async (url, opts) => {
     const u = new URL(url);
     assert.equal(u.origin, "https://api.github.com");
     assert.equal(opts.redirect, "error");
-    assert.equal(opts.headers.Authorization, "Bearer session-only");
+    assert.equal(opts.headers.Authorization, undefined);
+    assert.equal(opts.method, "GET");
     return handler(
       u.pathname,
       u.searchParams,
@@ -85,29 +86,20 @@ test("first snapshot is a valid petition subject, with its own versioned key", a
   assert.equal(read.after, p.after);
   assert.equal(read.ask, p.ask);
 });
-test("publishing creates one labeled issue and reuses it on retry", async () => {
-  const rows = [];
-  let label = false;
-  const g = fake((path, params, method, body) => {
-    if (path === "/repos/mine/petitions")
-      return json({ has_issues: true, permissions: { push: true } });
-    if (path.endsWith("/labels/fineprint-petition"))
-      return json({}, label ? 200 : 404);
-    if (path.endsWith("/labels")) {
-      label = true;
-      return json({}, 201);
-    }
-    if (path.endsWith("/issues") && method === "GET") return json(rows);
-    if (path.endsWith("/issues") && method === "POST") {
-      assert.deepEqual(body.labels, ["fineprint-petition"]);
-      rows.push({ ...native, ...body });
-      return json(rows[0], 201);
-    }
-    assert.fail(path);
+test("GitHub issue drafts open a prefilled page or preserve a long body for copying", () => {
+  const draft = githubIssueDraft("mine/petitions", p);
+  const url = new URL(draft.url);
+  assert.equal(url.pathname, "/mine/petitions/issues/new");
+  assert.equal(url.searchParams.get("body"), issueBody(p));
+  assert.equal(url.searchParams.get("title"), p.title);
+  assert.equal(url.searchParams.get("labels"), "fineprint-petition");
+  const long = githubIssueDraft("mine/petitions", {
+    ...p,
+    ask: "日".repeat(2200),
   });
-  assert.equal((await g.publish("mine/petitions", p)).url, native.html_url);
-  assert.equal((await g.publish("mine/petitions", p)).count, 7);
-  assert.equal(rows.length, 1);
+  assert.equal(long.needsPaste, true);
+  assert.equal(new URL(long.url).searchParams.has("body"), false);
+  assert(long.body.includes("日".repeat(2200)));
 });
 test("a curated reference resolves to the canonical campaign and matches aliases locally", async () => {
   const other = {
@@ -144,63 +136,28 @@ test("a curated reference resolves to the canonical campaign and matches aliases
     [native.html_url],
   );
 });
-test("a cross-owner inclusion PR changes only the catalog in a fork and retries reuse the PR", async () => {
-  let branch, content, pr;
+test("GitHub editor proposal preserves the target branch and existing catalog entries", async () => {
   const original = {
     version: 1,
     issues: ["https://github.com/example/petitions/issues/2"],
     description: "Preserve other fields",
   };
-  const g = fake((path, params, method, b) => {
-    if (path === "/user") return json({ login: "me" });
+  const g = fake((path) => {
     if (path === "/repos/curator/list")
-      return json({
-        name: "list",
-        default_branch: "trunk",
-        permissions: { push: false },
-      });
-    if (path === "/repos/me/list")
-      return json({ fork: true, parent: { full_name: "curator/list" } });
-    if (path.endsWith("/commits/trunk")) return json({ sha: "base" });
-    if (path === "/repos/curator/list/contents/fineprint/petitions.json")
+      return json({ default_branch: "trunk" });
+    if (path.endsWith("/contents/fineprint/petitions.json"))
       return json({
         sha: "file-sha",
         encoding: "base64",
         type: "file",
         content: encodeText(JSON.stringify(original)),
       });
-    if (path.endsWith("/pulls") && method === "GET")
-      return json(pr ? [pr] : []);
-    if (path.includes("/git/ref/heads/"))
-      return branch ? json(branch) : json({}, 404);
-    if (path === "/repos/me/list/git/refs") {
-      assert.equal(b.sha, "base");
-      branch = { object: { sha: "base" } };
-      return json(branch, 201);
-    }
-    if (path === "/repos/me/list/contents/fineprint/petitions.json") {
-      assert(b.branch.startsWith("fineprint/include-"));
-      assert.equal(b.sha, "file-sha");
-      content = JSON.parse(decodeText(b.content));
-      return json({}, 201);
-    }
-    if (path === "/repos/curator/list/pulls" && method === "POST") {
-      assert(b.head.startsWith("me:fineprint/"));
-      assert.equal(b.base, "trunk");
-      pr = { html_url: "https://github.com/curator/list/pull/3" };
-      return json(pr, 201);
-    }
-    assert.fail(method + " " + path);
+    assert.fail(path);
   });
-  const originalPetition = readIssue(native);
-  const a = await g.propose("curator/list", originalPetition);
-  const b = await g.propose("curator/list", originalPetition);
-  assert.deepEqual(a, b);
-  assert.deepEqual(content, {
+  const draft = await g.webProposal("curator/list", readIssue(native));
+  assert.deepEqual(JSON.parse(draft.text), {
     ...original,
     issues: [...original.issues, native.html_url],
   });
-  const manual = await g.webProposal("curator/list", originalPetition);
-  assert.deepEqual(JSON.parse(manual.text), content);
-  assert.match(manual.url, /\/edit\/trunk\/fineprint\/petitions.json$/);
+  assert.match(draft.url, /\/edit\/trunk\/fineprint\/petitions.json$/);
 });

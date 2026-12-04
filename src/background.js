@@ -325,10 +325,6 @@ async function observe(msg, sender) {
   visiting.set(token, task);
   return task;
 }
-async function gitClient() {
-  const { githubToken } = await chrome.storage.session.get("githubToken");
-  return github(githubToken);
-}
 let refreshing;
 async function refreshCatalogs(force = false) {
   if (refreshing) {
@@ -337,7 +333,7 @@ async function refreshCatalogs(force = false) {
   }
   const job = (async () => {
     const state = await read(),
-      client = await gitClient();
+      client = github();
     for (const repo of state.settings.followedRepos) {
       const prior = state.catalogs?.[repo];
       if (
@@ -374,9 +370,6 @@ async function handle(msg) {
   if (msg.type === "repositories") {
     const followedRepos = repoList(msg.followedRepos),
       publishRepo = msg.publishRepo?.trim() ? repoName(msg.publishRepo) : "";
-    if (msg.token?.trim())
-      await chrome.storage.session.set({ githubToken: msg.token.trim() });
-    else if (msg.disconnect) await chrome.storage.session.remove("githubToken");
     await update((s) => {
       Object.assign(s.settings, { followedRepos, publishRepo });
       s.catalogs = Object.fromEntries(
@@ -387,23 +380,10 @@ async function handle(msg) {
     });
     return refreshCatalogs(true);
   }
-  if (msg.type === "githubConnect") {
-    await chrome.storage.session.set({ githubToken: String(msg.token).trim() });
-    return;
-  }
-  if (msg.type === "githubStatus")
-    return !!(await chrome.storage.session.get("githubToken")).githubToken;
   if (msg.type === "refreshCatalogs") return refreshCatalogs(!!msg.force);
-  if (msg.type === "githubIssue") return (await gitClient()).getIssue(msg.url);
-  if (msg.type === "githubPublish")
-    return navigator.locks.request(
-      "publish-" + repoName(msg.repo) + "-" + msg.petition.id,
-      async () => (await gitClient()).publish(repoName(msg.repo), msg.petition),
-    );
+  if (msg.type === "githubIssue") return github().getIssue(msg.url);
   if (msg.type === "githubWebProposal")
-    return (await gitClient()).webProposal(msg.repo, msg.petition);
-  if (msg.type === "githubPropose")
-    return (await gitClient()).propose(repoName(msg.repo), msg.petition);
+    return github().webProposal(msg.repo, msg.petition);
   if (msg.type === "read") {
     await queue;
     return read();
@@ -534,6 +514,7 @@ chrome.notifications.onClicked.addListener((id) => {
   chrome.notifications.clear(id);
 });
 async function initialize() {
+  await chrome.storage.session.remove("githubToken");
   await storage.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
   // Unregister the optional signup-only script left by v1.0.
   if (

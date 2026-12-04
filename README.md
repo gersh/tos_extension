@@ -4,11 +4,11 @@ Fineprint is a Chrome extension for keeping a personal record of service agreeme
 
 ## Try the three-minute demo
 
-1. Open the [Cedar Notes sample site](https://gersh.github.io/tos_extension/) in Chrome with Fineprint loaded. Select **Create account**. In Fineprint, choose **Open workspace → Agreements → Cedar Notes** to see the saved original terms.
-2. On the sample site, select **Publish revised terms**. Fineprint picks up the new terms link. Open **Change inbox → Cedar Notes** to compare the private-use promise with the advertising opt-out clause. Choose **Start petition → Preview prompt** to show what ChatGPT or Claude would receive.
-3. Open **Petitions** in Fineprint to find the campaigns for this service. Audience members can go directly to either petition, read the evidence, and add a 👍 reaction to the opening post or comment with suggested wording. [Keep activity private by default](https://github.com/gersh/tos_petitions/issues/1) · [Offer an export before account closure](https://github.com/gersh/tos_petitions/issues/2)
+1. Open the [Change inbox with Cedar Notes selected](https://gersh.github.io/tos_extension/#cedar-privacy). The first clause restricts notebook activity to operating the account. The revision allows advertising sharing unless a member opts out. Read the petition asking for explicit permission and choose **Sign petition**. The public count updates across browsers. A signature receipt stored in this browser lets you withdraw it.
+2. Select **Clarity.fm** to show a petition about existing wording. The published clause tells customers to contact support for an incorrect charge on a cancelled call. The petition asks for automatic reversal within five business days. **GitHub** also shows a proposed amendment. **Relay Music** and **Forma Studio** show fictional revisions. **Prism Mail** shows what tracking looks like before a matching petition exists.
+3. In the Chrome extension popup choose **Open demo inbox**. The sample workspace has six sites, six practice petitions and three sample revisions. Choose **Sign sample petition** to rehearse. Practice signatures stay on this device. Audience members can use the [public inbox](https://gersh.github.io/tos_extension/) to sign without installing anything.
 
-A [30-second captioned walkthrough](https://github.com/gersh/tos_extension/releases/download/v1.3.2/fineprint-demo.mp4) shows the live sample site, the captured change, and the campaign on GitHub.
+To demonstrate automatic capture, open the [Cedar Notes signup fixture](https://gersh.github.io/tos_extension/sample/) with the extension loaded. Choose **Create account**, then **Publish revised terms**. Open the personal workspace’s **Change inbox** and select the Cedar Notes revision.
 
 For an offline rehearsal with the local signing server, run `npm start` and `npm run demo:site` in separate terminals. Open [the local sample site](http://127.0.0.1:4174/), create the sample account, then publish the revised terms. In Fineprint choose **Agreements → Cedar Notes → Check now**, open its change history, and start a petition. Select **Fineprint petition server**, publish, then open the shareable page in a second browser to add a sample signature. **Restore original terms** on the sample site prepares the next run. In a reused Chrome profile, check the agreement again after restoring the terms.
 
@@ -63,14 +63,12 @@ Choose **Draft with ChatGPT** or **Draft with Claude** in either petition form. 
 ### GitHub publication and discovery
 
 1. Open **Petitions → Manage repositories** to change the catalogs you follow or the default publishing destination. Both start at `gersh/tos_petitions`. If you publish in your own repository, you can propose your petition for inclusion in the public catalog.
-2. Public catalog reads work anonymously. For private catalogs, grant a GitHub token read access to **Issues** and **Contents** on the selected repositories. To publish, choose an existing repository where you have write access and **Issues** is enabled, and grant **Issues: write**. The token stays in Chrome’s extension session storage until you disconnect or end the browser session.
-3. In the petition form choose **GitHub repository**. Fineprint creates an issue with the `fineprint-petition` label, the source, dated evidence, and your request. A 👍 reaction on that issue registers support. Anyone with access to the issue can support it in GitHub without installing the extension.
-4. **Petitions → From followed repositories** shows campaigns about a tracked terms URL or one of its known aliases. Relevance is computed on the device. Catalogs refresh every six hours while Chrome runs. **Refresh** checks immediately. In **Review change**, **Find petitions** narrows results to the exact revision fingerprint. An agreement’s **Find petitions** shows campaigns about its standing terms.
-5. Open a GitHub petition, expand **Propose inclusion in another repository**, enter the target, and choose **Create inclusion pull request**. Fineprint adds a reference to the original issue in a branch and opens a PR. If you cannot write to the target, it uses or creates a fork in your account. The target maintainer decides whether to merge. A merged reference points followers to the same issue and support count.
+2. Fineprint reads public catalogs anonymously. Choose a public repository with Issues enabled. GitHub handles sign-in when you post.
+3. In the petition form choose **GitHub repository → Prepare GitHub issue → Open issue on GitHub**. Review the title, remedy and source evidence, then submit the issue on GitHub. For long drafts, **Copy issue text** supplies the complete body. Paste the resulting issue URL back into Fineprint to save it immediately. Supporters can add a 👍 to the original issue.
+4. **Change inbox** and **Petitions → From followed repositories** show campaigns about a tracked terms URL or a known alias. Matching happens on the device. Catalogs refresh every six hours while Chrome runs. **Refresh** checks immediately. **Find petitions** on a revision matches its fingerprint.
+5. Expand **Propose inclusion in another repository**, enter its name and choose **Prepare GitHub proposal**. The editor link opens the correct branch and file on GitHub. Copy the prepared catalog, commit to a new branch, and open the pull request. The target maintainer decides whether to merge.
 
-For API-created PRs the token needs access to read the target, write **Contents** on the head repository, and create **Pull requests** on the target. Creating a fork also requires GitHub’s fork permissions and the repository’s fork policy must allow it. If your token cannot span those repositories, choose **Prepare in GitHub’s editor**. Fineprint prepares the catalog contents and opens the signed-in GitHub editing flow for you to commit and propose. [GitHub Contents API](https://docs.github.com/en/rest/repos/contents) · [Pull request API](https://docs.github.com/en/rest/pulls/pulls) · [Fork API](https://docs.github.com/en/rest/repos/forks)
-
-A repository can host a catalog without hosting the extension code. Fineprint looks up open labeled issues with its v1 petition metadata, then resolves issue links in `fineprint/petitions.json` on the default branch. A missing file means there are no curated links. For example:
+A repository can host a catalog without hosting the extension code. Fineprint finds open issues labeled `fineprint-petition`, checks the 100 most recently created open issues for petition metadata (including visitor submissions), and resolves issue links in `fineprint/petitions.json` on the default branch. A missing file means there are no curated links. For example:
 
 ```json
 {
@@ -79,11 +77,11 @@ A repository can host a catalog without hosting the extension code. Fineprint lo
 }
 ```
 
-References to the same issue are deduplicated. Readers of private campaigns need access to the originating repository even when another repository lists them. Closing a GitHub issue removes it from refreshed discovery results.
+References to the same issue are deduplicated. Closing a GitHub issue removes it from refreshed discovery results.
 
 ### Fineprint petition server
 
-Choose **Fineprint petition server** in the same form for email-based signatures. Run `npm start` for the included local server at **http://127.0.0.1:4173**. The web example workspace uses fictional agreements and practice petitions stored in its own browser storage.
+Choose **Fineprint petition server** in the same form for email-based signatures. Run `npm start` for the included local server at **http://127.0.0.1:4173**. The example workspace stores its practice signatures in browser storage. The public demo uses a separate hosted signature service that stores a petition-specific digest of a random browser receipt and returns the aggregate count.
 
 For cross-device signing, run the service behind an HTTPS reverse proxy, preserve the external Host header, and point participating extensions’ **Settings → Petition server** to that HTTPS origin. Use a persistent directory for SQLite.
 
@@ -110,9 +108,9 @@ The hostname above is an example. The server counts distinct email addresses per
 npm test
 ```
 
-The regression tests cover GitHub catalog parsing, filtered discovery, publication retries, cross-repository proposals, first-snapshot petitions, duplicate and concurrent signature submissions, idempotent petition publication, persistence after restart, revision fingerprints, rollbacks, and URL handling.
+The regression tests cover GitHub catalog parsing, filtered discovery, prefilled GitHub issue links, cross-repository editor proposals, first-snapshot petitions, duplicate and concurrent signature submissions, idempotent petition publication, persistence after restart, revision fingerprints, rollbacks, and URL handling.
 
-Run `npx playwright-core install chromium` and `npm run test:chrome` for an isolated unpacked-extension test. GitHub publishing and PR interactions use a simulated API in this test. Set `TEST_CHROME` to use a Chrome for Testing executable already on disk. Set `FINEPRINT_QA_MODEL` to an available LM Studio model ID to also exercise real local inference using a fictional agreement.
+Run `npx playwright-core install chromium` and `npm run test:chrome` for an isolated unpacked-extension test. The test opens the issue draft, checks its evidence, imports the posted issue, and verifies the proposal editor link against a simulated GitHub API. Set `TEST_CHROME` to use a Chrome for Testing executable already on disk. Set `FINEPRINT_QA_MODEL` to an available LM Studio model ID to also exercise real local inference using a fictional agreement.
 
 ## Artwork
 

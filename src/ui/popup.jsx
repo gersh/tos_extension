@@ -117,6 +117,14 @@ function Popup() {
       >
         Open workspace <ArrowUpRight size={16} />
       </button>
+      <a
+        className="popup-open"
+        href="index.html?demo=1#Change%20inbox"
+        target="_blank"
+        rel="noreferrer"
+      >
+        Open demo inbox <ArrowUpRight size={16} />
+      </a>
     </div>
   );
 }

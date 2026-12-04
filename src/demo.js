@@ -1,105 +1,128 @@
-import { emptyState, version, now, changeKey, changesOf } from "./model.js";
+import { emptyState, version, now, changeKey, termsKey } from "./model.js";
+import { petitions, sites } from "../docs/inbox-data.js";
 
+export const publicDemo = "https://gersh.github.io/tos_extension/";
+export const sampleCampaign = (p) =>
+  petitions.find(
+    (row) =>
+      (p.example && p.id === "sample-" + row.id) ||
+      p.url === "https://github.com/gersh/tos_petitions/issues/" + row.issue,
+  );
+export const campaignPage = (p) => {
+  const campaign = sampleCampaign(p);
+  return campaign && publicDemo + "#" + campaign.id;
+};
+export function signPracticePetition(state, id) {
+  const item = state.petitions.find((p) => p.id === id);
+  if (!item) throw new Error("This practice petition is no longer available.");
+  if (!item.signed) {
+    item.count++;
+    item.signed = true;
+  }
+  return { ...item };
+}
 export const examples = [
-  [
-    "Orbit Drive",
-    "orbitdrive",
-    "Storage and backup",
-    "You decide who has access to files in your account.",
-    "We may share account activity data with advertising partners.",
-  ],
-  [
-    "Forma Studio",
-    "formastudio",
-    "Design tools",
-    "You may bring a dispute in your local court.",
-    "Disputes must be resolved through individual binding arbitration.",
-  ],
-  [
-    "Relay Music",
-    "relaymusic",
-    "Music streaming",
-    "Your subscription renews monthly at the listed price.",
-    "We will give you 30 days of notice before changing your renewal fee.",
-  ],
-  ["Notefield", "notefield", "Productivity"],
-  ["Prism Mail", "prismmail", "Email"],
-  ["Gather", "gather", "Community"],
-  ["Fieldwork", "fieldwork", "Project management"],
-  ["Canvas Bay", "canvasbay", "Creative tools"],
-  ["Tandem", "tandem", "Collaboration"],
+  ...sites.map((site) => [site.name, site.id]),
+  ["Fieldwork", "fieldwork"],
+  ["Tandem", "tandem"],
 ];
-const base =
-  "These terms describe how you can use the service, manage your account, and contact support with questions about this agreement.";
 function daysAgo(n) {
   const d = new Date();
   d.setDate(d.getDate() - n);
   return d.toISOString();
 }
 export async function exampleAgreement(index, initial = false) {
-  const [name, slug, category, before, after] = examples[index],
-    added = initial ? daysAgo(20 + index) : now();
-  const versions = [
-    await version(
-      base +
-        "\n" +
-        (before ||
-          "You may close your account and request a copy of your content at any time."),
-      added,
+  const [name, id] = examples[index],
+    site = sites[index];
+  const entries = petitions.filter((p) => p.site === id);
+  const revision = entries.find((p) => p.previous);
+  const clauses = entries.filter((p) => !p.previous).map((p) => p.updated);
+  const url = site
+    ? new URL(site.terms, publicDemo).href
+    : "https://" + id + ".example/terms";
+  const added = initial ? daysAgo(22 + index) : now();
+  const text = (clause) =>
+    [name + " · Sample workspace excerpts", ...clauses, clause]
+      .filter(Boolean)
+      .join("\n");
+  const first = await version(
+    text(
+      revision?.previous ||
+        (clauses.length
+          ? ""
+          : "You can manage your account and request a copy of your content."),
     ),
-  ];
-  if (initial && after)
+    added,
+  );
+  first.sourceUrl = revision
+    ? new URL(revision.previousSource, publicDemo).href
+    : url;
+  const versions = [first];
+  if (initial && revision)
     versions.push({
-      ...(await version(base + "\n" + after, daysAgo(index + 1))),
-      reviewed: index === 2,
+      ...(await version(
+        text(revision.updated),
+        daysAgo({ cedar: 1, relay: 2, forma: 3 }[id]),
+      )),
+      reviewed: id === "forma",
+      sourceUrl: url,
     });
   return {
-    id: slug,
+    id,
     name,
-    category,
-    url: "https://" + slug + ".example/terms",
+    url,
     added,
     checked: daysAgo(0),
     versions,
-    mark: index,
+    mark: index % 7,
   };
 }
 export async function seed() {
   const state = emptyState();
   state.agreements = await Promise.all(
-    examples.slice(0, 6).map((_, i) => exampleAgreement(i, true)),
+    sites.map((_, i) => exampleAgreement(i, true)),
   );
-  const changes = changesOf(state);
-  for (const [i, title, ask, count, goal] of [
-    [
-      0,
-      "Keep personal files out of ad targeting",
-      "Ask Orbit Drive to make advertising data sharing opt-in and give users a way to withdraw consent.",
-      342,
-      500,
-    ],
-    [
-      1,
-      "Restore a choice in dispute resolution",
-      "Ask Forma Studio to offer an accessible opt-out from mandatory arbitration.",
-      126,
-      250,
-    ],
-  ]) {
-    const c = changes[i];
+  const counts = {
+    "cedar-privacy": 17,
+    "clarity-refunds": 12,
+    "relay-renewal": 9,
+    "github-export": 8,
+    "forma-arbitration": 14,
+    "cedar-export": 6,
+  };
+  const ordered = [...petitions].sort(
+    (a, b) =>
+      Number(b.id === "cedar-privacy") - Number(a.id === "cedar-privacy"),
+  );
+  for (const campaign of ordered) {
+    const a = state.agreements.find((site) => site.id === campaign.site);
+    const snapshot =
+      campaign.id === "cedar-export" ? a.versions[0] : a.versions.at(-1);
+    const scope = campaign.previous ? "change" : "terms";
     state.petitions.push({
-      id: "example-" + i,
-      key: await changeKey(c),
-      service: c.agreement.name,
-      source: c.agreement.url,
-      title,
-      ask,
-      count,
-      goal,
-      before: c.before.text.split("\n").at(-1),
-      after: c.after.text.split("\n").at(-1),
-      date: daysAgo(i + 1),
+      id: "sample-" + campaign.id,
+      service: a.name,
+      scope,
+      title: campaign.title,
+      ask: campaign.ask,
+      before: campaign.previous || "",
+      after: campaign.updated,
+      proposed: campaign.proposed,
+      subject: campaign.subject,
+      source: snapshot.sourceUrl,
+      snapshotDate: snapshot.date,
+      date: snapshot.date,
+      key:
+        scope === "terms"
+          ? await termsKey(a, snapshot)
+          : await changeKey({
+              agreement: a,
+              before: a.versions[0],
+              after: snapshot,
+            }),
       example: true,
+      count: counts[campaign.id],
+      goal: campaign.goal,
     });
   }
   return state;
