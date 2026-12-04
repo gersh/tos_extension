@@ -23,7 +23,7 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          FINEPRINT_DEFAULT_REPOSITORY: ${{ inputs.default_repository || vars.FINEPRINT_DEFAULT_REPOSITORY || github.repository }}
+          FINEPRINT_DEFAULT_REPOSITORY: ${{ inputs.default_repository || vars.FINEPRINT_DEFAULT_REPOSITORY || (github.event.repository.fork && github.repository) || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fineprint-chrome

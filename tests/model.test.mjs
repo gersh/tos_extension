@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  emptyState,
+  restoreSettings,
   termsUrl,
   hostPattern,
   serverOrigin,
@@ -9,6 +11,39 @@ import {
   changeKey,
   edits,
 } from "../src/model.js";
+import { defaultRepository } from "../src/catalog.js";
+
+test("a fresh workspace follows and publishes to the configured catalog", () => {
+  const { settings } = emptyState();
+  assert.deepEqual(settings.followedRepos, [defaultRepository]);
+  assert.equal(settings.publishRepo, defaultRepository);
+});
+
+test(
+  "upgrading the official catalog preserves user-selected repositories",
+  {
+    skip: defaultRepository !== "gersh/tos_petitions",
+  },
+  () => {
+    const old = { followedRepos: ["gersh/tos_extension"], publishRepo: "" };
+    assert.deepEqual(restoreSettings(old), emptyState().settings);
+    assert.equal(
+      restoreSettings({ ...old, publishRepo: "my/petitions" }).publishRepo,
+      "my/petitions",
+    );
+    for (const chosen of [
+      [],
+      ["my/petitions"],
+      ["my/petitions", ...old.followedRepos],
+    ]) {
+      const settings = restoreSettings({ ...old, followedRepos: chosen });
+      assert.deepEqual(settings.followedRepos, chosen);
+      assert.equal(settings.publishRepo, "");
+    }
+    const reselected = { ...restoreSettings(old), ...old };
+    assert.deepEqual(restoreSettings(reselected), reselected);
+  },
+);
 
 test("terms links retain the policy locale and remove page fragments", () => {
   assert.equal(

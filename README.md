@@ -17,13 +17,13 @@ npm run build
 
 The **Build Chrome extension** GitHub Actions workflow runs on pushes to `main` and can be started from **Actions → Build Chrome extension → Run workflow**. Download the **fineprint-chrome** artifact from a successful run, unzip it, and load the folder containing `manifest.json` in Chrome.
 
-By default, a GitHub build follows the repository that built it. Fork the project to build an extension for your community. Set the workflow’s `default_repository` input or the repository variable `FINEPRINT_DEFAULT_REPOSITORY` to select a different catalog. For a local build, edit `fineprint.config.json` or use the same environment variable.
+Official GitHub and local builds use the public [Fineprint petitions repository](https://github.com/gersh/tos_petitions) as the default catalog and publishing destination. A GitHub build from a fork defaults to the fork’s repository. Set the workflow’s `default_repository` input or the repository variable `FINEPRINT_DEFAULT_REPOSITORY` to choose a different default. For a local build, edit `fineprint.config.json` or use the same environment variable.
 
 ```sh
 FINEPRINT_DEFAULT_REPOSITORY=your-org/petitions npm run build
 ```
 
-The default applies to new workspaces. Each person can change the repositories they follow in the extension.
+Upgrading an official build switches workspaces that followed only the former default, `gersh/tos_extension`, to the public catalog. Custom follow lists and saved publishing destinations carry over.
 
 ## Track and review
 
@@ -52,7 +52,7 @@ Choose **Draft with ChatGPT** or **Draft with Claude** in either petition form. 
 
 ### GitHub publication and discovery
 
-1. Open **Petitions → Manage repositories**. Enter the catalogs to follow, one `owner/repository` per line, and your own publishing repository. This project’s default is `gersh/tos_extension`, which is private. Choose a public repository for a campaign you want everyone to be able to read.
+1. Open **Petitions → Manage repositories** to change the catalogs you follow or the default publishing destination. Both start at `gersh/tos_petitions`. If you publish in your own repository, you can propose your petition for inclusion in the public catalog.
 2. Public catalog reads work anonymously. For private catalogs, grant a GitHub token read access to **Issues** and **Contents** on the selected repositories. To publish, choose an existing repository where you have write access and **Issues** is enabled, and grant **Issues: write**. The token stays in Chrome’s extension session storage until you disconnect or end the browser session.
 3. In the petition form choose **GitHub repository**. Fineprint creates an issue with the `fineprint-petition` label, the source, dated evidence, and your request. A 👍 reaction on that issue registers support. Anyone with access to the issue can support it in GitHub without installing the extension.
 4. **Petitions → From followed repositories** shows campaigns about a tracked terms URL or one of its known aliases. Relevance is computed on the device. Catalogs refresh every six hours while Chrome runs. **Refresh** checks immediately. In **Review change**, **Find petitions** narrows results to the exact revision fingerprint. An agreement’s **Find petitions** shows campaigns about its standing terms.

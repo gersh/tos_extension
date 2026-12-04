@@ -1,10 +1,9 @@
 import { build } from "esbuild";
-import { repoName } from "../src/catalog.js";
+import { defaultRepository, repoName } from "../src/catalog.js";
 import { cp, copyFile, mkdir, readFile } from "node:fs/promises";
 
-const config = JSON.parse(await readFile("fineprint.config.json", "utf8"));
 const defaultRepo = repoName(
-  process.env.FINEPRINT_DEFAULT_REPOSITORY || config.defaultRepository,
+  process.env.FINEPRINT_DEFAULT_REPOSITORY || defaultRepository,
 );
 await mkdir("dist", { recursive: true });
 await cp("public", "dist", { recursive: true });

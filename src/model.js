@@ -2,14 +2,29 @@ import { defaultRepository } from "./catalog.js";
 import { diffArrays } from "diff";
 
 export const defaultSettings = {
+  repositoryDefaultsVersion: 1,
   followedRepos: [defaultRepository],
-  publishRepo: "",
+  publishRepo: defaultRepository,
   autoTrack: true,
   notifications: true,
   modelPort: 0,
   modelId: "",
   server: "http://127.0.0.1:4173",
 };
+export function restoreSettings(saved = {}) {
+  const settings = { ...defaultSettings, ...saved };
+  // Earlier builds saved their private catalog as an ordinary preference.
+  if (
+    saved.repositoryDefaultsVersion === undefined &&
+    defaultRepository === "gersh/tos_petitions" &&
+    saved.followedRepos?.length === 1 &&
+    saved.followedRepos[0] === "gersh/tos_extension"
+  ) {
+    settings.followedRepos = [defaultRepository];
+    if (!saved.publishRepo) settings.publishRepo = defaultRepository;
+  }
+  return settings;
+}
 export const emptyState = () => ({
   agreements: [],
   candidates: [],

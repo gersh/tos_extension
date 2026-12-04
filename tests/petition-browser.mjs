@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { defaultRepository, repoName } from "../src/catalog.js";
 
 // Keep publication and PR tests in a disposable Chrome profile without writing to GitHub.
 export async function checkPetitionWorkflow({ worker, dash, clause }) {
@@ -77,6 +78,17 @@ export async function checkPetitionWorkflow({ worker, dash, clause }) {
   });
   await dash.getByRole("button", { name: "Petitions", exact: true }).click();
   await dash.getByRole("button", { name: "Manage repositories" }).click();
+  const defaultRepo = repoName(
+    process.env.FINEPRINT_DEFAULT_REPOSITORY || defaultRepository,
+  );
+  assert.equal(
+    await dash.getByLabel("Repositories to follow").inputValue(),
+    defaultRepo,
+  );
+  assert.equal(
+    await dash.getByLabel("Your publishing repository").inputValue(),
+    defaultRepo,
+  );
   await dash.getByLabel("Repositories to follow").fill("test-curator/catalog");
   await dash
     .getByLabel("Your publishing repository")

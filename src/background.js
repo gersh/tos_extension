@@ -1,7 +1,7 @@
 import { repoName, repoList } from "./catalog.js";
 import { github } from "./github.js";
 import {
-  defaultSettings,
+  restoreSettings,
   emptyState,
   termsUrl,
   now,
@@ -17,7 +17,7 @@ let queue = Promise.resolve(),
   logQueue = Promise.resolve();
 async function read() {
   const state = (await storage.get(key))[key] || emptyState();
-  state.settings = { ...defaultSettings, ...state.settings };
+  state.settings = restoreSettings(state.settings);
   state.ignoredSites ||= [];
   return state;
 }

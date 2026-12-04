@@ -1,11 +1,12 @@
 import { petitionEmailLink, validContactEmail } from "./contact.js";
+import config from "../fineprint.config.json" with { type: "json" };
 
 export const CATALOG_PATH = "fineprint/petitions.json";
 export const LABEL = "fineprint-petition";
 export const defaultRepository =
   typeof __FINEPRINT_DEFAULT_REPO__ === "string"
     ? __FINEPRINT_DEFAULT_REPO__
-    : "gersh/tos_extension";
+    : config.defaultRepository;
 
 export function repoName(value) {
   const input = String(value || "")
